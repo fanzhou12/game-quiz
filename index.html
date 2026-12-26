@@ -1,0 +1,1564 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>游戏答题小游戏原型</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=ZCOOL+QingKe+HuangYou&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#0c0f14; --shell:#131922; --panel:#1a2230; --panel2:#212c3d;
+    --ink:#f4f6f8; --muted:#9aa7b8; --line:#2b3749;
+    --lime:#c6f24e; --lime-ink:#1a2605; --cyan:#3fd8e0; --amber:#ffb43a;
+    --red:#ff5a5a; --green:#3ddc84; --pink:#ff6b9d;
+    --radius:18px;
+  }
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--ink);
+    min-height:100dvh;
+    background-image:radial-gradient(#1e2938 1.2px, transparent 1.2px);
+    background-size:22px 22px;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  button{font-family:inherit;cursor:pointer}
+  .display{font-family:"ZCOOL QingKe HuangYou","Noto Sans SC",sans-serif;font-weight:400;letter-spacing:.02em}
+
+  .stage{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:0}
+  .shell{
+    width:100%;max-width:440px;height:100dvh;max-height:100dvh;
+    background:var(--shell);position:relative;overflow:hidden;
+    display:flex;flex-direction:column;
+  }
+  @media(min-width:560px){
+    .stage{padding:28px 16px}
+    .shell{height:min(900px,calc(100dvh - 56px));border:1px solid var(--line);border-radius:36px;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+  }
+  .screen{display:none;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:20px 20px 28px;scrollbar-width:none}
+  .screen::-webkit-scrollbar{display:none}
+  .screen.active{display:flex;flex-direction:column}
+
+  /* ---------- start ---------- */
+  .toprow{display:flex;align-items:center;justify-content:space-between;min-height:40px}
+  .proto-tag{font-size:12px;font-weight:700;color:var(--cyan);border:1px solid #24535a;background:#12262b;padding:6px 10px;border-radius:999px}
+  .icon-btn{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);display:grid;place-items:center;font-size:17px}
+  .icon-btn:active{transform:scale(.96)}
+  .hero{margin-top:14px;text-align:center}
+  .hero-badge{display:inline-grid;place-items:center;width:60px;height:60px;border-radius:22px;background:var(--lime);color:var(--lime-ink);transform:rotate(-4deg);box-shadow:0 10px 0 #7ba32a}
+  .hero h1{font-size:44px;line-height:1.08;margin:14px 0 6px}
+  .hero h1 .hl{color:var(--lime)}
+  .hero p{margin:0;color:var(--muted);font-size:15px;line-height:1.6}
+  .cats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+  .cat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:11px 13px;text-align:left}
+  .cat .dot{width:10px;height:10px;border-radius:3px;margin-bottom:6px}
+  .cat b{display:block;font-size:16px}
+  .cat span{font-size:12.5px;color:var(--muted);line-height:1.5;display:block;margin-top:3px}
+  .rules{margin-top:11px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:6px 16px}
+  .rule{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed var(--line);font-size:14px;line-height:1.55}
+  .rule:last-child{border-bottom:none}
+  .rule .ric{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--panel2);color:var(--amber)}
+  .rule b{color:var(--ink)}
+  .rule span{color:var(--muted)}
+  .bestline{text-align:center;color:var(--muted);font-size:13px;margin-top:10px;min-height:0}
+  .bestline b{color:var(--amber)}
+  .cta{
+    margin-top:auto;padding-top:14px;
+  }
+  .btn-primary{
+    width:100%;min-height:60px;border:none;border-radius:18px;
+    background:var(--lime);color:var(--lime-ink);
+    font-size:20px;font-weight:900;letter-spacing:.06em;
+    box-shadow:0 6px 0 #7ba32a;transition:transform .08s, box-shadow .08s;
+  }
+  .btn-primary:active{transform:translateY(4px);box-shadow:0 2px 0 #7ba32a}
+  .cta-note{text-align:center;color:var(--muted);font-size:12.5px;margin-top:12px}
+
+  /* ---------- quiz ---------- */
+  .hud{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .hud-score{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 14px;min-width:104px}
+  .hud-score small{display:block;font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.12em}
+  .hud-score b{font-size:22px;line-height:1.15;font-variant-numeric:tabular-nums}
+  .hearts{display:flex;gap:5px;align-items:center}
+  .heart{width:26px;height:26px;color:var(--red);transition:opacity .25s, transform .25s}
+  .heart.lost{color:#3a4659;transform:scale(.85)}
+  .streak{visibility:hidden;display:flex;align-items:center;gap:4px;background:#2b1d0d;border:1px solid #5c3d14;color:var(--amber);font-weight:900;font-size:14px;padding:8px 11px;border-radius:999px}
+  .streak.on{visibility:visible}
+  .progress-row{display:flex;align-items:center;gap:12px;margin-top:13px}
+  .qcount{font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .qcount b{color:var(--ink);font-size:16px}
+  .dots{display:flex;gap:5px;flex:1}
+  .dotp{flex:1;height:6px;border-radius:99px;background:#2b3749}
+  .dotp.done{background:var(--lime)}
+  .dotp.miss{background:var(--red)}
+  .dotp.now{background:var(--cyan)}
+  .timer-row{display:flex;align-items:center;gap:12px;margin-top:10px}
+  .timer-num{font-size:26px;font-weight:900;min-width:52px;font-variant-numeric:tabular-nums}
+  .timer-num small{font-size:13px;color:var(--muted);font-weight:700}
+  .timer-track{flex:1;height:12px;border-radius:99px;background:#232f42;overflow:hidden}
+  .timer-fill{height:100%;width:100%;border-radius:99px;background:var(--cyan);transition:width .05s linear}
+  .timer-fill.warn{background:var(--amber)}
+  .timer-fill.danger{background:var(--red)}
+  .timer-num.danger{color:var(--red)}
+  .qcard{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:16px 18px;position:relative}
+  .qmeta{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .qcat{font-size:12px;font-weight:900;padding:5px 10px;border-radius:999px;color:#0c0f14}
+  .qno{font-size:12px;color:var(--muted);font-weight:700}
+  .qtext{font-size:21px;font-weight:900;line-height:1.42;margin:0;min-height:58px}
+  .gain{position:absolute;top:14px;right:16px;font-weight:900;color:var(--lime);font-size:20px;opacity:0;pointer-events:none}
+  .gain.show{animation:gainpop 1.1s ease forwards}
+  @keyframes gainpop{0%{opacity:0;transform:translateY(8px) scale(.8)}25%{opacity:1;transform:translateY(0) scale(1.12)}100%{opacity:0;transform:translateY(-16px) scale(1)}}
+  .options{display:flex;flex-direction:column;gap:9px;margin-top:12px}
+  .opt{
+    display:flex;align-items:center;gap:13px;text-align:left;width:100%;
+    min-height:54px;padding:10px 14px;border-radius:16px;
+    background:var(--panel);border:2px solid var(--line);color:var(--ink);
+    font-size:16.5px;font-weight:700;line-height:1.4;
+    transition:border-color .12s, background .12s, transform .08s;
+  }
+  .opt:not(:disabled):active{transform:scale(.985)}
+  .opt .letter{flex:none;width:34px;height:34px;border-radius:10px;background:var(--panel2);display:grid;place-items:center;font-size:15px;font-weight:900;color:var(--muted)}
+  .opt .mark{margin-left:auto;flex:none;width:24px;height:24px;display:none}
+  .opt.correct{background:#123324;border-color:var(--green)}
+  .opt.correct .letter{background:var(--green);color:#06280f}
+  .opt.correct .mark{display:block;color:var(--green)}
+  .opt.wrong{background:#3a1717;border-color:var(--red)}
+  .opt.wrong .letter{background:var(--red);color:#2b0606}
+  .opt.wrong .mark{display:block;color:var(--red)}
+  .opt.dim{opacity:.45}
+  .opt:disabled{cursor:default}
+  .feedback{display:none;margin-top:12px;border-radius:16px;padding:12px 15px;font-size:14.5px;line-height:1.65}
+  .feedback.show{display:block}
+  .feedback.good{background:#10281b;border:1px solid #1f5c3a}
+  .feedback.bad{background:#2e1518;border:1px solid #6b2730}
+  .feedback b.fb-title{display:block;font-size:16px;margin-bottom:3px}
+  .feedback .fb-score{color:var(--lime);font-weight:900}
+  .feedback p{margin:0;color:#c9d4e2}
+  .btn-next{
+    display:none;width:100%;min-height:52px;margin-top:10px;border:none;border-radius:16px;
+    background:var(--ink);color:#0c0f14;font-size:17px;font-weight:900;letter-spacing:.05em;
+  }
+  .btn-next.show{display:block}
+  .btn-next:active{transform:scale(.99)}
+  .shake{animation:shake .45s ease}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+
+  /* ---------- result ---------- */
+  .result-hero{text-align:center;margin-top:14px}
+  .trophy{display:inline-grid;place-items:center;width:88px;height:88px;border-radius:50%;background:#2b2108;border:2px solid #6b5312;color:var(--amber)}
+  .result-hero .rlabel{color:var(--muted);font-size:13px;font-weight:700;letter-spacing:.18em;margin-top:16px}
+  .result-title{font-size:46px;margin:4px 0 2px;color:var(--lime)}
+  .result-sub{color:var(--muted);font-size:14.5px;line-height:1.6;margin:0}
+  .bigscore{margin-top:20px;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;text-align:center}
+  .bigscore small{color:var(--muted);font-weight:700;font-size:12px;letter-spacing:.16em}
+  .bigscore>b{display:block;font-size:56px;line-height:1.1;font-variant-numeric:tabular-nums}
+  .statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:13px 6px;text-align:center}
+  .stat b{display:block;font-size:21px;font-variant-numeric:tabular-nums}
+  .stat span{font-size:12px;color:var(--muted);font-weight:700}
+  .ladder{margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+  .ladder h3{margin:0 0 10px;font-size:14px}
+  .rung{display:flex;justify-content:space-between;font-size:13.5px;padding:6px 8px;border-radius:9px;color:var(--muted)}
+  .rung.me{background:#22300f;color:var(--lime);font-weight:900}
+  .review{margin-top:18px}
+  .review h3{font-size:16px;margin:0 0 10px}
+  .rev-item{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 15px;margin-bottom:9px;font-size:14px;line-height:1.55}
+  .rev-item .rq{font-weight:700}
+  .rev-item .ra{color:var(--muted);margin-top:3px}
+  .rev-item .ra b{color:var(--green)}
+  .rev-item .ra .mywrong{color:var(--red);font-weight:700}
+  .rev-tag{float:right;font-size:11px;font-weight:900;padding:3px 8px;border-radius:999px;margin-left:8px}
+  .rev-tag.ok{background:#123324;color:var(--green)}
+  .rev-tag.no{background:#3a1717;color:var(--red)}
+  .btn-ghost{
+    width:100%;min-height:52px;margin-top:11px;border-radius:16px;
+    background:transparent;border:1.5px solid var(--line);color:var(--ink);
+    font-size:16px;font-weight:700;
+  }
+  .btn-ghost:active{background:var(--panel)}
+  /* ---------- mode / pk / leaderboard ---------- */
+  .mode-toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:6px}
+  .mode-btn{border:none;background:transparent;color:var(--muted);border-radius:11px;padding:10px 6px;font-size:15px;font-weight:900;line-height:1.35}
+  .mode-btn small{display:block;font-size:11.5px;font-weight:500;margin-top:2px}
+  .mode-btn.on{background:var(--lime);color:var(--lime-ink)}
+  .mode-btn.on small{color:#3d5210}
+  .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:11px}
+  .btn-row .btn-ghost{margin-top:0}
+  .pkbar{display:none;margin-top:11px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:11px 14px}
+  .pkbar.on{display:block}
+  .pk-top{display:flex;align-items:center;gap:10px}
+  .avatar{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-weight:900;font-size:16px;color:#0c0f14}
+  .pk-who{flex:1;min-width:0}
+  .pk-who b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pk-who span{font-size:12px;color:var(--muted)}
+  .pk-vs{text-align:right;flex:none;white-space:nowrap}
+  .pk-vs b{font-size:19px;font-variant-numeric:tabular-nums}
+  .pk-vs span{display:block;font-size:11px;color:var(--muted);font-weight:700}
+  .pk-race{display:flex;height:9px;border-radius:99px;overflow:hidden;background:#2b3749;margin-top:10px}
+  .pk-race .me{background:var(--lime);transition:width .4s ease}
+  .pk-race .opp{background:var(--pink);transition:width .4s ease}
+  .pk-status{font-size:12.5px;color:var(--muted);margin-top:8px;min-height:17px}
+  .pk-status b{color:var(--ink)}
+  .pk-result{display:none;margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:16px;text-align:center}
+  .pk-result.on{display:block}
+  .pk-result .pk-verdict{font-size:30px;color:var(--amber)}
+  .pk-result .pk-line{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:8px;font-variant-numeric:tabular-nums}
+  .pk-result .pk-line b{font-size:26px}
+  .pk-result .pk-line span{color:var(--muted);font-size:13px}
+  .rankline{margin-top:9px;font-size:14px;color:var(--muted)}
+  .rankline b{color:var(--amber)}
+  .lb-head{display:flex;align-items:center;gap:12px}
+  .lb-head h2{font-size:26px;margin:0;flex:1}
+  .lb-note{color:var(--muted);font-size:13px;line-height:1.6;margin:10px 2px 14px}
+  .lb-list{display:flex;flex-direction:column;gap:8px}
+  .lb-row{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:11px 14px}
+  .lb-row.you{border-color:#5c7a1e;background:#1c2a0e}
+  .lb-rank{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-weight:900;font-size:14px;background:var(--panel2);color:var(--muted);font-variant-numeric:tabular-nums}
+  .lb-rank.r1{background:var(--amber);color:#2b1d00}
+  .lb-rank.r2{background:#cfd8e3;color:#232c38}
+  .lb-rank.r3{background:#d08a4e;color:#2b1700}
+  .lb-name{flex:1;min-width:0}
+  .lb-name b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lb-name span{font-size:12px;color:var(--muted)}
+  .lb-score{text-align:right;font-variant-numeric:tabular-nums}
+  .lb-score b{font-size:18px}
+  .lb-score span{display:block;font-size:11px;color:var(--muted)}
+  .seg-row{margin-top:12px}
+  .seg-row .seg-label{font-size:13px;font-weight:900;color:var(--muted);margin-bottom:7px}
+  .seg{display:flex;flex-wrap:wrap;gap:7px}
+  .seg-btn{flex:1 1 auto;min-height:42px;padding:8px 10px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);color:var(--muted);font-size:14.5px;font-weight:800;white-space:nowrap}
+  .seg-btn.on{background:var(--cyan);border-color:var(--cyan);color:#04262b}
+  .cat{cursor:pointer}
+  .cat.sel{border-color:var(--lime);background:#1c2a0e}
+  .props{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+  .prop-btn{min-height:52px;border-radius:14px;border:1.5px solid #5c4a14;background:#2b2108;color:var(--amber);font-size:13.5px;font-weight:900;line-height:1.35;padding:6px 4px}
+  .prop-btn small{display:block;font-size:11px;font-weight:700;color:#c9a44e}
+  .prop-btn:disabled{opacity:.38;cursor:default}
+  .opt.removed{opacity:.32;text-decoration:line-through}
+  .exit-btn{flex:none;min-height:36px;padding:6px 12px;border-radius:11px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:13px;font-weight:800}
+  .modal-mask{display:none;position:absolute;inset:0;background:rgba(5,8,12,.72);z-index:30;align-items:center;justify-content:center;padding:24px}
+  .modal-mask.on{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:22px;width:100%;max-width:340px;text-align:center}
+  .modal h3{margin:0 0 8px;font-size:21px}
+  .modal p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.6}
+  .share-card{margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;text-align:center}
+  .share-card h3{margin:0 0 12px;font-size:16px;text-align:left}
+  .share-card img{width:min(300px,100%);border-radius:16px;border:1px solid var(--line);display:block;margin:0 auto}
+  .share-text{white-space:pre-wrap;text-align:left;background:var(--panel2);border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.65;color:#c9d4e2;margin-top:12px}
+  a.btn-ghost{display:grid;place-items:center;text-decoration:none}
+  .wb-item{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 15px;margin-bottom:9px;font-size:14px;line-height:1.55}
+  .wb-item .ra{color:var(--muted);margin-top:3px}
+  .wb-item .ra b{color:var(--green)}
+  .empty-note{text-align:center;color:var(--muted);padding:36px 10px;line-height:1.7;font-size:15px}
+  .diff-tag{font-size:11px;font-weight:900;padding:3px 8px;border-radius:999px;background:var(--panel2);color:var(--amber)}
+  /* ---------- compact: smaller type, one-screen quiz ---------- */
+  .screen{padding:16px 16px 22px}
+  .hero{margin-top:8px}
+  .hero-badge{width:50px;height:50px;border-radius:18px;box-shadow:0 7px 0 #7ba32a}
+  .hero-badge svg{width:34px;height:34px}
+  .hero h1{font-size:36px;margin:10px 0 5px}
+  .hero p{font-size:14px;line-height:1.55}
+  .cats{gap:8px;margin-top:14px}
+  .cat{padding:9px 11px;border-radius:15px}
+  .cat b{font-size:15px}
+  .cat span{font-size:12px}
+  .rules{margin-top:9px;padding:3px 13px;border-radius:15px}
+  .rule{gap:10px;padding:7px 0;font-size:13.5px;line-height:1.5}
+  .rule .ric{width:27px;height:27px}
+  .seg-row{margin-top:10px}
+  .seg-label{font-size:12.5px;margin-bottom:6px}
+  .seg{gap:6px}
+  .seg-btn{min-height:38px;padding:6px 9px;font-size:13.5px;border-radius:11px}
+  .mode-toggle{margin-top:11px;padding:5px;border-radius:14px}
+  .mode-btn{padding:8px 6px;font-size:14px}
+  .btn-primary{min-height:52px;font-size:18px;border-radius:16px}
+  .btn-ghost{min-height:46px;font-size:15px;border-radius:14px;margin-top:9px}
+  .btn-row{gap:8px;margin-top:9px}
+  .cta{padding-top:11px}
+  .cta-note{font-size:12px;margin-top:9px}
+  .bestline{font-size:12.5px;margin-top:8px}
+  .result-hero{margin-top:8px}
+  .trophy{width:70px;height:70px}
+  .trophy svg{width:36px;height:36px}
+  .result-hero .rlabel{margin-top:11px;font-size:12px}
+  .result-title{font-size:38px}
+  .result-sub{font-size:13.5px}
+  .bigscore{margin-top:14px;padding:14px;border-radius:18px}
+  .bigscore>b{font-size:46px}
+  .stat{padding:10px 6px}
+  .stat b{font-size:19px}
+  .lb-head h2{font-size:23px}
+
+  /* Quiz fits one phone screen: fixed column, feedback shrinks and
+     scrolls internally, next button stays anchored at the bottom. */
+  #screen-quiz{
+    overflow:hidden;min-height:0;
+    padding:10px 14px calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  }
+  #screen-quiz>*{flex:none;min-width:0}
+  .hud{gap:8px}
+  .hud-score{padding:5px 11px;border-radius:12px;min-width:0}
+  .hud-score small{font-size:10px}
+  .hud-score b{font-size:18px}
+  .heart{width:20px;height:20px}
+  .hearts{gap:3px;flex:none}
+  .streak{font-size:12.5px;padding:6px 9px}
+  .pkbar{margin-top:8px;padding:8px 11px;border-radius:14px}
+  .avatar{width:30px;height:30px;border-radius:10px;font-size:14px}
+  .pk-who b{font-size:13.5px}
+  .pk-who span{font-size:11px}
+  .pk-vs b{font-size:16px;white-space:nowrap}
+  .pk-vs b span{display:inline}
+  .pk-race{height:7px;margin-top:7px}
+  .pk-status{font-size:11.5px;margin-top:5px;min-height:15px}
+  .progress-row{gap:9px;margin-top:8px}
+  .qcount{font-size:12px}
+  .qcount b{font-size:14px}
+  .dots{gap:4px;min-width:0}
+  .exit-btn{min-height:30px;padding:4px 11px;font-size:12.5px;border-radius:10px}
+  .timer-row{gap:10px;margin-top:7px}
+  .timer-num{font-size:20px;min-width:46px}
+  .timer-num small{font-size:11.5px}
+  .timer-track{height:9px}
+  .qcard{margin-top:9px;padding:11px 13px;border-radius:17px}
+  .qmeta{gap:6px;margin-bottom:7px;flex-wrap:wrap}
+  .qcat{font-size:11px;padding:3px 8px}
+  .diff-tag{font-size:10.5px;padding:2px 7px}
+  .qno{font-size:11px}
+  .qtext{font-size:17.5px;line-height:1.38;min-height:0}
+  .gain{font-size:17px;top:10px;right:12px}
+  .props{gap:6px;margin-top:8px}
+  .prop-btn{min-height:42px;border-radius:12px;font-size:12.5px;padding:5px 3px}
+  .prop-btn small{font-size:10px}
+  .quiz-hint{
+    display:none;margin-top:8px;padding:7px 10px;border-radius:11px;
+    background:#12262b;border:1px dashed #24535a;color:#bfe9ec;
+    font-size:12.5px;font-weight:700;line-height:1.45;text-align:center;
+  }
+  .quiz-hint.show{display:block}
+  .options{gap:7px;margin-top:8px}
+  .opt{min-height:47px;padding:7px 11px;border-radius:14px;gap:10px;font-size:15px;line-height:1.35}
+  .opt .letter{width:30px;height:30px;border-radius:9px;font-size:13.5px}
+  .opt .mark{width:20px;height:20px}
+  #screen-quiz>.quiz-spacer{flex:1 1 0;min-height:0}
+  #screen-quiz>.feedback{
+    flex:0 1 auto;min-height:42px;max-height:128px;
+    margin-top:8px;padding:9px 12px;border-radius:14px;
+    font-size:13px;line-height:1.55;
+    overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+    -webkit-overflow-scrolling:touch;
+  }
+  .feedback b.fb-title{font-size:14.5px;margin-bottom:2px}
+  .btn-next{
+    min-height:50px;margin-top:8px;border-radius:15px;font-size:16.5px;
+    box-shadow:0 5px 0 #7ba32a;background:var(--lime);color:var(--lime-ink);
+  }
+  @media (max-height:740px){
+    .qtext{font-size:16.5px}
+    .opt{min-height:44px;font-size:14.5px}
+    .prop-btn{min-height:38px}
+    #screen-quiz>.feedback{max-height:96px}
+    .quiz-hint{padding:6px 9px;font-size:12px}
+    .qcard{padding:10px 12px}
+    .timer-num{font-size:19px}
+  }
+  @media (max-height:620px){
+    #screen-quiz{padding:8px 12px calc(8px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+    .hud-score{padding:4px 9px}
+    .hud-score b{font-size:16px}
+    .hud-score small{font-size:9px}
+    .heart{width:18px;height:18px}
+    .pkbar{margin-top:6px;padding:7px 9px}
+    .avatar{width:26px;height:26px;font-size:12.5px}
+    .pk-status{font-size:11px;min-height:14px;margin-top:4px}
+    .pk-race{margin-top:5px}
+    .progress-row{margin-top:6px}
+    .exit-btn{min-height:28px}
+    .timer-row{margin-top:5px}
+    .timer-num{font-size:17px;min-width:42px}
+    .timer-track{height:7px}
+    .qcard{margin-top:7px;padding:9px 11px}
+    .qmeta{margin-bottom:5px}
+    .qtext{font-size:15px;line-height:1.32}
+    .props{margin-top:6px}
+    .prop-btn{min-height:35px;font-size:11.5px}
+    .prop-btn small{font-size:9.5px}
+    .quiz-hint{margin-top:6px;padding:5px 8px;font-size:11.5px}
+    .options{margin-top:6px;gap:6px}
+    .opt{min-height:41px;padding:6px 10px;font-size:13.5px}
+    .opt .letter{width:26px;height:26px;font-size:12.5px}
+    #screen-quiz>.feedback{margin-top:6px;padding:7px 10px;font-size:12.5px;max-height:80px;min-height:38px}
+    .btn-next{min-height:45px;margin-top:6px;font-size:15px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .shake,.gain.show{animation:none}
+    *{transition:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="shell" id="shell">
+
+    <!-- ===== 开始 ===== -->
+    <section class="screen active" id="screen-start" aria-label="开始">
+      <div class="toprow">
+        <span class="proto-tag">答题小游戏 · 原型</span>
+        <button class="icon-btn" id="btn-sound" aria-label="切换音效">🔊</button>
+      </div>
+      <div class="hero">
+        <span class="hero-badge" aria-hidden="true">
+          <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="11" x2="10" y2="11"/><line x1="8" y1="9" x2="8" y2="13"/><circle cx="15" cy="12" r="0.5" fill="currentColor"/><circle cx="18" cy="10" r="0.5" fill="currentColor"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/></svg>
+        </span>
+        <h1 class="display">游戏知识<br><span class="hl">大挑战</span></h1>
+        <p>手游、主机大作、经典街机、电竞常识<br>你到底是青铜玩家，还是游戏百科？</p>
+      </div>
+
+      <div class="cats">
+        <div class="cat" data-cat="手游" role="button" tabindex="0" aria-label="手游专场"><div class="dot" style="background:var(--pink)"></div><b>热门手游</b><span>原神、王者荣耀、和平精英…</span></div>
+        <div class="cat" data-cat="主机" role="button" tabindex="0" aria-label="主机专场"><div class="dot" style="background:var(--cyan)"></div><b>主机大作</b><span>塞尔达、黑神话、艾尔登法环…</span></div>
+        <div class="cat" data-cat="街机" role="button" tabindex="0" aria-label="街机专场"><div class="dot" style="background:var(--amber)"></div><b>经典街机</b><span>街霸、拳皇、魂斗罗、吃豆人…</span></div>
+        <div class="cat" data-cat="电竞" role="button" tabindex="0" aria-label="电竞专场"><div class="dot" style="background:var(--lime)"></div><b>电竞常识</b><span>LPL、KPL、Faker、不朽盾…</span></div>
+      </div>
+
+      <div class="rules">
+        <div class="rule">
+          <span class="ric"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg></span>
+          <div><b>每局 10 题，每题 15 秒</b><br><span>四选一，答得越快分越高（最高 200 分/题）</span></div>
+        </div>
+        <div class="rule">
+          <span class="ric"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 4-3 5.5-3 9a4.5 4.5 0 0 0 9 0c0-1.5-.5-2.5-1.5-4C15 8.5 14 7 14.5 4.5 13.5 5.5 12.8 6.5 12.5 8 11.8 6.2 11.8 4 12 2z"/><path d="M9 22a7 7 0 0 1-3-5.7C6 12 9 10 10 6"/></svg></span>
+          <div><b>连对有额外加分</b><br><span>从连对第 2 题起 +20 分，之后每题再多 +20</span></div>
+        </div>
+        <div class="rule">
+          <span class="ric" style="color:var(--red)"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.9-10-9.3C.4 8.6 2.3 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4C15 6.1 16.4 5 18.3 5c3.4 0 5.3 3.6 3.7 6.7C19.5 16.1 12 21 12 21z" transform="scale(.92) translate(1,0)"/></svg></span>
+          <div><b>共 3 条命</b><br><span>答错或超时扣一条命，命用完提前结束</span></div>
+        </div>
+        <div class="rule">
+          <span class="ric"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.4L12 15l-1.9-4.6L5.5 9l4.6-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span>
+          <div><b>每局 3 件道具，各限用一次</b><br><span>去掉两个错误选项、加时 5 秒、复活 +1 条命（经典模式）</span></div>
+        </div>
+      </div>
+
+      <div class="seg-row"><div class="seg-label">分类专场</div>
+        <div class="seg" id="seg-cat">
+          <button class="seg-btn on" data-v="混排">经典混排</button>
+          <button class="seg-btn" data-v="手游">手游专场</button>
+          <button class="seg-btn" data-v="主机">主机专场</button>
+          <button class="seg-btn" data-v="街机">街机专场</button>
+          <button class="seg-btn" data-v="电竞">电竞专场</button>
+        </div>
+      </div>
+      <div class="seg-row"><div class="seg-label">难度</div>
+        <div class="seg" id="seg-diff">
+          <button class="seg-btn on" data-v="all">全部难度</button>
+          <button class="seg-btn" data-v="easy">简单</button>
+          <button class="seg-btn" data-v="medium">进阶</button>
+          <button class="seg-btn" data-v="hard">硬核</button>
+        </div>
+      </div>
+
+      <div class="mode-toggle" role="tablist" aria-label="选择模式">
+        <button class="mode-btn on" id="mode-classic" role="tab" aria-selected="true">经典模式<small>3 条命 · 冲击高分上榜</small></button>
+        <button class="mode-btn" id="mode-pk" role="tab" aria-selected="false">PK 对战<small>与虚拟对手同题竞速</small></button>
+      </div>
+
+      <div class="seg-row" id="pk-level-row" style="display:none"><div class="seg-label">PK 对手难度</div>
+        <div class="seg" id="seg-pk">
+          <button class="seg-btn on" data-v="random">随机匹配</button>
+          <button class="seg-btn" data-v="bronze">青铜陪练</button>
+          <button class="seg-btn" data-v="normal">进阶对手</button>
+          <button class="seg-btn" data-v="hard">高手</button>
+          <button class="seg-btn" data-v="demon">魔王</button>
+        </div>
+      </div>
+
+      <div class="bestline" id="bestline"></div>
+
+      <div class="cta">
+        <button class="btn-primary" id="btn-start">开始挑战</button>
+        <div class="btn-row">
+          <button class="btn-ghost" id="btn-leaderboard">排行榜</button>
+          <button class="btn-ghost" id="btn-wrongbook">错题本</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn-ghost" id="btn-quick-pk">随机 PK 一局</button>
+          <button class="btn-ghost" id="btn-review-wrong">重练错题</button>
+        </div>
+        <div class="cta-note" id="cta-note">题库共 108 题 · 每局随机抽 10 题，四类混排</div>
+      </div>
+    </section>
+
+    <!-- ===== 答题 ===== -->
+    <section class="screen" id="screen-quiz" aria-label="答题">
+      <div class="hud">
+        <div class="hud-score"><small>得分</small><b id="hud-score">0</b></div>
+        <div class="streak" id="hud-streak" aria-label="连对">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 4-3 5.5-3 9a4.5 4.5 0 0 0 9 0c0-1.5-.5-2.5-1.5-4C15 8.5 14 7 14.5 4.5 13.5 5.5 12.8 6.5 12.5 8 11.8 6.2 11.8 4 12 2z"/></svg>
+          <span id="streak-num">连对 2</span>
+        </div>
+        <div class="hearts" id="hud-hearts" aria-label="剩余生命"></div>
+      </div>
+
+      <div class="pkbar" id="pkbar">
+        <div class="pk-top">
+          <span class="avatar" id="pk-avatar">?</span>
+          <div class="pk-who"><b id="pk-name">对手</b><span id="pk-desc"></span></div>
+          <div class="pk-vs"><b><span id="pk-my">0</span> : <span id="pk-opp">0</span></b><span>你 : 对手</span></div>
+        </div>
+        <div class="pk-race"><div class="me" id="pk-race-me" style="width:50%"></div><div class="opp" id="pk-race-opp" style="width:50%"></div></div>
+        <div class="pk-status" id="pk-status">对手正在读题…</div>
+      </div>
+
+      <div class="progress-row">
+        <span class="qcount">第 <b id="q-now">1</b> / <span id="q-total">10</span> 题</span>
+        <div class="dots" id="dots"></div>
+        <button class="exit-btn" id="btn-exit">退出</button>
+      </div>
+
+      <div class="timer-row">
+        <div class="timer-num" id="timer-num">15<small> 秒</small></div>
+        <div class="timer-track"><div class="timer-fill" id="timer-fill"></div></div>
+      </div>
+
+      <div class="qcard" id="qcard">
+        <div class="gain" id="gain"></div>
+        <div class="qmeta"><span class="qcat" id="q-cat">手游</span><span class="diff-tag" id="q-diff">简单</span><span class="qno" id="q-no"></span></div>
+        <p class="qtext" id="q-text"></p>
+      </div>
+
+      <div class="props" aria-label="道具">
+        <button class="prop-btn" id="prop-fifty">去掉两错<small>每局 1 次</small></button>
+        <button class="prop-btn" id="prop-time">加时 5 秒<small>每局 1 次</small></button>
+        <button class="prop-btn" id="prop-revive">复活 +1 命<small>经典模式 · 1 次</small></button>
+      </div>
+
+      <div class="quiz-hint" id="quiz-hint" role="note">点一个选项作答，答完后点底部按钮进入下一题</div>
+
+      <div class="options" id="options"></div>
+
+      <div class="quiz-spacer" aria-hidden="true"></div>
+      <div class="feedback" id="feedback" role="status"></div>
+      <button class="btn-next" id="btn-next">下一题 →</button>
+    </section>
+
+    <!-- ===== 结算 ===== -->
+    <section class="screen" id="screen-result" aria-label="结算">
+      <div class="result-hero">
+        <span class="trophy" aria-hidden="true">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        </span>
+        <div class="rlabel">本局称号</div>
+        <div class="result-title display" id="r-title">黄金玩家</div>
+        <p class="result-sub" id="r-sub"></p>
+      </div>
+
+      <div class="bigscore"><small>最终得分</small><b id="r-score">0</b><div class="rankline" id="r-rank"></div></div>
+
+      <div class="pk-result" id="pk-result">
+        <div class="pk-verdict display" id="pk-verdict">胜利！</div>
+        <div class="pk-line"><span>你</span><b id="pk-final-my">0</b><span>:</span><b id="pk-final-opp">0</b><span id="pk-final-name">对手</span></div>
+        <div class="rankline" id="pk-final-note"></div>
+      </div>
+
+      <div class="statgrid">
+        <div class="stat"><b id="r-correct">0/10</b><span>答对题数</span></div>
+        <div class="stat"><b id="r-streak">0</b><span>最高连对</span></div>
+        <div class="stat"><b id="r-acc">0%</b><span>正确率</span></div>
+      </div>
+
+      <div class="ladder">
+        <h3>称号阶梯（按答对数）</h3>
+        <div id="ladder"></div>
+      </div>
+
+      <div class="share-card">
+        <h3>成绩卡</h3>
+        <img id="share-img" alt="本局成绩卡图片">
+        <div class="share-text" id="share-text"></div>
+        <div class="btn-row">
+          <a class="btn-ghost" id="btn-share-download" download="游戏知识大挑战-成绩卡.png">保存成绩卡图片</a>
+          <button class="btn-ghost" id="btn-share-copy">复制成绩文案</button>
+        </div>
+      </div>
+
+      <div class="review">
+        <h3>本局回顾</h3>
+        <div id="review"></div>
+      </div>
+
+      <div class="cta">
+        <button class="btn-primary" id="btn-again">再来一局</button>
+        <div class="btn-row">
+          <button class="btn-ghost" id="btn-result-lb">查看排行榜</button>
+          <button class="btn-ghost" id="btn-result-wrong">查看错题本</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn-ghost" id="btn-retry-wrong">重练本局错题</button>
+          <button class="btn-ghost" id="btn-home">回到首页</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 排行榜 ===== -->
+    <section class="screen" id="screen-leaderboard" aria-label="排行榜">
+      <div class="lb-head">
+        <button class="icon-btn" id="btn-lb-back" aria-label="返回">←</button>
+        <h2 class="display">排行榜</h2>
+      </div>
+      <p class="lb-note">演示榜单：对手为虚拟玩家；你的最高成绩保存在本机浏览器里，下次打开还在。</p>
+      <div class="lb-list" id="lb-list"></div>
+      <div class="cta">
+        <button class="btn-primary" id="btn-lb-play">来一局冲榜</button>
+      </div>
+    </section>
+
+    <!-- ===== 错题本 ===== -->
+    <section class="screen" id="screen-wrongbook" aria-label="错题本">
+      <div class="lb-head">
+        <button class="icon-btn" id="btn-wb-back" aria-label="返回">←</button>
+        <h2 class="display">错题本</h2>
+      </div>
+      <p class="lb-note" id="wb-note">答错的题会自动收进来，保存在本机浏览器；重练答对后自动移出。</p>
+      <div id="wb-list"></div>
+      <div class="cta">
+        <button class="btn-primary" id="btn-wb-play">重练错题（最多 10 题）</button>
+        <button class="btn-ghost" id="btn-wb-clear">清空错题本</button>
+      </div>
+    </section>
+
+    <div class="modal-mask" id="exit-modal" role="dialog" aria-modal="true" aria-labelledby="exit-title">
+      <div class="modal">
+        <h3 id="exit-title">退出本局？</h3>
+        <p>当前得分和进度不会结算，错题本里已收录的题会保留。</p>
+        <button class="btn-primary" id="btn-exit-cancel" style="margin-top:18px;min-height:52px;font-size:17px">继续答题</button>
+        <button class="btn-ghost" id="btn-exit-confirm">确认退出</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============ 题库（108题，四类各27题，含简单/进阶/硬核难度；a 为正确选项下标，展示时随机打乱） ============ */
+var BANK = [
+  /* ---- 热门手游 ---- */
+  {cat:"手游", q:"《原神》是哪家公司开发的？", opts:["米哈游","腾讯","网易","莉莉丝"], a:0, exp:"《原神》由米哈游开发，2020 年上线，开放世界探索是它的招牌。"},
+  {cat:"手游", q:"《王者荣耀》中一人连杀五人时，系统播报是？", opts:["五连绝世","天下无双","横扫千军","举世无双"], a:0, exp:"二连击破、三连决胜、四连超凡、五连绝世——五杀的专属播报。"},
+  {cat:"手游", q:"《和平精英》经典模式一局最多有多少名玩家？", opts:["100 人","50 人","80 人","120 人"], a:0, exp:"和大逃杀类游戏的惯例一样，经典模式 100 人同场竞技，活到最后吃鸡。"},
+  {cat:"手游", q:"《崩坏：星穹铁道》中，主角被称为什么？", opts:["开拓者","旅行者","博士","指挥官"], a:0, exp:"星穹铁道的主角是「开拓者」；旅行者是原神主角，博士是明日方舟主角。"},
+  {cat:"手游", q:"《明日方舟》是一款什么类型的游戏？", opts:["塔防策略","竞速赛车","三消益智","模拟经营"], a:0, exp:"明日方舟是塔防 + 策略养成，玩家部署干员抵御敌人进攻。"},
+  {cat:"手游", q:"《第五人格》的核心对抗形式是？", opts:["1 名监管者对 4 名求生者","5v5 推塔","100 人大逃杀","2v2 格斗"], a:0, exp:"第五人格是非对称对抗游戏：1 名监管者追捕 4 名求生者。"},
+  {cat:"手游", q:"斗地主中，由大小王组成的牌型叫什么？", opts:["王炸","飞机","顺子","三带二"], a:0, exp:"大小王一起出就是「王炸」（也叫火箭），是斗地主里最大的牌型。"},
+  {cat:"手游", q:"《光·遇》出自哪位制作人创办的团队？", opts:["陈星汉","小岛秀夫","宫崎英高","坂口博信"], a:0, exp:"《光·遇》由陈星汉创办的 thatgamecompany 开发，他还做过《风之旅人》。"},
+  {cat:"手游", q:"《蛋仔派对》是哪家公司推出的派对游戏？", opts:["网易","米哈游","腾讯","字节跳动"], a:0, exp:"《蛋仔派对》是网易推出的休闲派对游戏，以蛋仔闯关和乐园 UGC 出名。"},
+
+  /* ---- 主机大作 ---- */
+  {cat:"主机", q:"《黑神话：悟空》是哪家公司开发的？", opts:["游戏科学","腾讯","网易","米哈游"], a:0, exp:"《黑神话：悟空》由游戏科学开发，2024 年发售，是国产 3A 的里程碑。"},
+  {cat:"主机", q:"《塞尔达传说：旷野之息》的主角是？", opts:["林克","塞尔达","盖侬","马里奥"], a:0, exp:"你扮演的是骑士林克；塞尔达是海拉鲁的公主，并不是主角本人。"},
+  {cat:"主机", q:"《艾尔登法环》的开发商是？", opts:["FromSoftware","卡普空","Square Enix","育碧"], a:0, exp:"FromSoftware 是「魂系」游戏的开创者，代表作还有《黑暗之魂》《只狼》。"},
+  {cat:"主机", q:"《战神》（2018）中，奎托斯的儿子叫什么？", opts:["阿特柔斯","提尔","巴德尔","奥丁"], a:0, exp:"奎托斯带着儿子阿特柔斯踏上旅程，父子关系是这一代战神的核心。"},
+  {cat:"主机", q:"《侠盗猎车手 V》（GTA V）的故事发生在哪座虚构城市？", opts:["洛圣都","自由城","罪恶都市","夜之城"], a:0, exp:"洛圣都以洛杉矶为原型；自由城是 GTA IV 的舞台，夜之城出自《赛博朋克 2077》。"},
+  {cat:"主机", q:"《巫师 3：狂猎》的主角猎魔人是？", opts:["杰洛特","希里","叶奈法","丹德里恩"], a:0, exp:"主角是利维亚的杰洛特，希里是他要寻找的养女。"},
+  {cat:"主机", q:"宝可梦中，皮卡丘是什么属性？", opts:["电属性","火属性","草属性","超能力属性"], a:0, exp:"皮卡丘是电属性宝可梦，招牌技能是十万伏特。"},
+  {cat:"主机", q:"马里奥的弟弟叫什么名字？", opts:["路易吉","瓦里奥","奇诺比奥","耀西"], a:0, exp:"路易吉是马里奥的双胞胎弟弟，一身绿衣；瓦里奥是他的对手。"},
+  {cat:"主机", q:"《最后生还者》中与乔尔同行的少女是？", opts:["艾莉","克莱尔","艾达","劳拉"], a:0, exp:"乔尔护送少女艾莉穿越末世美国，两人的羁绊是游戏的情感核心。"},
+
+  /* ---- 经典街机 ---- */
+  {cat:"街机", q:"《街头霸王》中，隆的招牌远程招式是？", opts:["波动拳","升龙拳","旋风腿","瑜伽火"], a:0, exp:"波动拳（Hadouken）是隆的招牌；升龙拳是他的对空招式。"},
+  {cat:"街机", q:"《拳皇》系列主角草薙京操控的是什么力量？", opts:["火焰","雷电","冰霜","疾风"], a:0, exp:"草薙一族世代传承「草薙之火」，草薙京的招式都带着赤炎。"},
+  {cat:"街机", q:"《吃豆人》中吃掉大力丸后，幽灵会发生什么变化？", opts:["变蓝并可被吃豆人反吃","速度翻倍","立刻消失","变成水果"], a:0, exp:"吃下四角的大力丸，幽灵会变蓝逃跑，这时吃豆人可以反过来吃掉它们。"},
+  {cat:"街机", q:"《俄罗斯方块》最初由谁发明？", opts:["阿列克谢·帕基特诺夫","宫本茂","岩谷彻","约翰·卡马克"], a:0, exp:"1984 年，苏联程序员帕基特诺夫发明了俄罗斯方块，风靡全球至今。"},
+  {cat:"街机", q:"《魂斗罗》著名的 30 条命秘籍开头是？", opts:["上上下下左右左右","左右左右上下上下","上上下下左左右右","下下上上右右左左"], a:0, exp:"「上上下下左右左右 BA」是著名的 Konami 秘籍，在魂斗罗里能拿到 30 条命。"},
+  {cat:"街机", q:"《超级马里奥》中，马里奥吃到超级蘑菇后会？", opts:["身体变大","获得飞行能力","变成无敌状态","发射火球"], a:0, exp:"超级蘑菇让马里奥变大并能多扛一次伤害；火之花才能发射火球。"},
+  {cat:"街机", q:"《坦克大战》中，玩家必须保护的基地标志是？", opts:["老鹰","城堡","旗帜","水晶"], a:0, exp:"基地中央是一只老鹰标志，老鹰被击毁就直接游戏结束。"},
+  {cat:"街机", q:"《合金弹头》中，拾取字母「H」的武器是？", opts:["重机枪","散弹枪","激光枪","火焰喷射器"], a:0, exp:"H 是 Heavy Machine Gun（重机枪），是合金弹头最经典的武器。"},
+  {cat:"街机", q:"1978 年的街机名作《太空侵略者》，玩家在屏幕底部做什么？", opts:["移动炮台射击外星人","驾驶飞船躲避陨石","操控机器人跳跃","经营一座空间站"], a:0, exp:"玩家移动底部炮台，射击一排排逼近的外星人，它开启了射击游戏的时代。"},
+
+  /* ---- 电竞常识 ---- */
+  {cat:"电竞", q:"英雄联盟传奇选手 Faker（李相赫）效力于哪支战队？", opts:["T1","Gen.G","JDG","G2"], a:0, exp:"Faker 职业生涯至今只效力过 T1（前身 SKT），是电竞史上最具代表性的选手之一。"},
+  {cat:"电竞", q:"Dota 2 国际邀请赛（TI）的冠军奖杯叫什么？", opts:["不朽盾","召唤师奖杯","银龙杯","大力神杯"], a:0, exp:"TI 冠军捧起的是「不朽盾」（Aegis of Champions），名字就写在盾上。"},
+  {cat:"电竞", q:"《反恐精英 2》（CS2）中，AWP 是一把什么武器？", opts:["狙击步枪","霰弹枪","冲锋枪","手枪"], a:0, exp:"AWP 是 CS 系列标志性的重型狙击步枪，一枪毙命、价格不菲。"},
+  {cat:"电竞", q:"射击游戏《无畏契约》（Valorant）的开发商是？", opts:["拳头游戏","暴雪","Valve","育碧"], a:0, exp:"《无畏契约》由拳头游戏（Riot Games）开发，和英雄联盟同属一家。"},
+  {cat:"电竞", q:"《王者荣耀》职业联赛的简称是？", opts:["KPL","LPL","VCT","PEL"], a:0, exp:"KPL 是王者荣耀职业联赛；LPL 是英雄联盟中国大陆赛区。"},
+  {cat:"电竞", q:"英雄联盟全球总决赛的冠军奖杯叫什么？", opts:["召唤师奖杯","不朽盾","银龙杯","冠军盾"], a:0, exp:"全球总决赛冠军捧起「召唤师奖杯」，银龙杯则是 LPL 的联赛奖杯。"},
+  {cat:"电竞", q:"英雄联盟 LPL 赛区指的是哪个地区？", opts:["中国大陆","韩国","欧洲","北美"], a:0, exp:"LPL 是中国大陆赛区，韩国是 LCK，欧洲是 LEC。"},
+  {cat:"电竞", q:"大逃杀类游戏中，「毒圈」的作用是？", opts:["迫使玩家向安全区移动","给玩家持续回血","刷新高级装备","标记敌人位置"], a:0, exp:"毒圈不断缩小，圈外持续掉血，把所有人赶进越来越小的安全区决战。"},
+  {cat:"电竞", q:"《星际争霸 II》中的三个种族是？", opts:["人族、虫族、星灵","人族、兽族、精灵","人类、机器人、外星人","帝国、联邦、共和国"], a:0, exp:"星际争霸的三大种族是人族（Terran）、虫族（Zerg）和星灵（Protoss）。"},
+  /* ---- 扩充题库（72题，与原36题合计108题，四类各27题） ---- */
+  {cat:"手游", d:"简单", q:"《王者荣耀》推塔获胜的最终目标是摧毁敌方的什么？", opts:["水晶","防御塔","野怪","兵营"], a:0, exp:"摧毁敌方水晶即获胜，防御塔只是通往水晶的关卡。"},
+  {cat:"手游", d:"简单", q:"《原神》双子主角中，妹妹的名字是？", opts:["荧","空","派蒙","安柏"], a:0, exp:"哥哥叫空、妹妹叫荧，开局选谁，另一位就成为失散的血亲。"},
+  {cat:"手游", d:"简单", q:"《和平精英》中，信号枪的作用是？", opts:["召唤超级空投","标记敌人","呼叫队友","开启毒圈"], a:0, exp:"在安全区内发射信号枪，可以召唤带高级装备的超级空投。"},
+  {cat:"手游", d:"简单", q:"《阴阳师》中，玩家收集和培养的角色统称为什么？", opts:["式神","英灵","干员","特工"], a:0, exp:"阴阳师收集的是式神，按稀有度分为 N、R、SR、SSR 等。"},
+  {cat:"手游", d:"简单", q:"《崩坏：星穹铁道》的战斗系统是？", opts:["回合制","即时动作","塔防","竞速"], a:0, exp:"星穹铁道是回合制战斗，靠配队、速度和战技点取胜。"},
+  {cat:"手游", d:"进阶", q:"《明日方舟》中，玩家所属的组织叫什么？", opts:["罗德岛","整合运动","莱茵生命","企鹅物流"], a:0, exp:"玩家是罗德岛的博士，整合运动是主要敌对势力。"},
+  {cat:"手游", d:"进阶", q:"《第五人格》中，求生者需要破译几台密码机才能开启逃生大门？", opts:["5 台","3 台","7 台","10 台"], a:0, exp:"破译 5 台密码机后大门通电，求生者开门逃生。"},
+  {cat:"手游", d:"进阶", q:"《光·遇》中收集「光之翼」的主要作用是？", opts:["提升飞行能量","解锁皮肤","增加好友上限","兑换蜡烛"], a:0, exp:"光之翼越多，斗篷能量上限越高，飞得越久。"},
+  {cat:"手游", d:"进阶", q:"斗地主中，地主获胜且农民一张牌都没出，叫什么？", opts:["春天","反春","炸弹","连对"], a:0, exp:"地主打完农民没出过牌叫春天，倍数翻倍。"},
+  {cat:"手游", d:"进阶", q:"《原神》中，蒙德的风神巴巴托斯以什么身份行走人间？", opts:["吟游诗人温迪","骑士团团长","酒馆老板","冒险家"], a:0, exp:"风神巴巴托斯化身吟游诗人温迪，整天在蒙德摸鱼喝酒。"},
+  {cat:"手游", d:"硬核", q:"《原神》中，枫丹的水神是？", opts:["芙宁娜","那维莱特","克洛琳德","娜维娅"], a:0, exp:"芙宁娜是枫丹的水神，那维莱特是最高审判官。"},
+  {cat:"手游", d:"硬核", q:"《崩坏：星穹铁道》中，「巡猎」命途的星神是？", opts:["岚","纳努克","克里珀","阿哈"], a:0, exp:"巡猎星神岚追猎丰饶孽物，仙舟联盟信奉的正是岚。"},
+  {cat:"手游", d:"硬核", q:"《明日方舟》中，由源石引发的不治之症叫什么？", opts:["矿石病","源石病","结晶症","天灾病"], a:0, exp:"矿石病患者称感染者，罗德岛正致力于寻找治疗方法。"},
+  {cat:"手游", d:"硬核", q:"《第五人格》中，监管者「红夫人」的原型人物是？", opts:["玛丽·安托瓦内特","伊丽莎白一世","叶卡捷琳娜","维多利亚女王"], a:0, exp:"红夫人以法国王后玛丽·安托瓦内特为原型，能用水镜镜像追击。"},
+  {cat:"手游", d:"硬核", q:"《阴阳师》中，以下哪个是 SSR 式神？", opts:["大天狗","天邪鬼青","帚神","涂壁"], a:0, exp:"大天狗是经典 SSR，其余都是 N 卡小妖怪。"},
+  {cat:"手游", d:"硬核", q:"《王者荣耀》中，击杀主宰后己方会获得什么？", opts:["主宰先锋推进","全队复活","金币翻倍","防御塔无敌"], a:0, exp:"击杀主宰后三路刷新主宰先锋，是后期推进的关键资源。"},
+  {cat:"手游", d:"硬核", q:"《光·遇》中，献祭光之翼的终点区域叫什么？", opts:["暴风眼","晨岛","云野","雨林"], a:0, exp:"穿越暴风眼献祭光翼转生，是光遇的核心循环。"},
+  {cat:"手游", d:"硬核", q:"《蛋仔派对》中，玩家自制地图的玩法叫什么？", opts:["蛋仔工坊","乐园派对","蛋仔岛","闯关工坊"], a:0, exp:"蛋仔工坊是 UGC 地图编辑器，玩家地图是蛋仔派对的长青内容。"},
+
+  {cat:"主机", d:"简单", q:"PlayStation 5 是哪家公司的游戏机？", opts:["索尼","任天堂","微软","世嘉"], a:0, exp:"PS5 由索尼推出，任天堂的是 Switch，微软的是 Xbox。"},
+  {cat:"主机", d:"简单", q:"Nintendo Switch 的最大特点是？", opts:["可掌机可主机混合形态","双屏幕","体感摄像头","折叠屏幕"], a:0, exp:"Switch 插上底座是主机，拔下来就是掌机。"},
+  {cat:"主机", d:"简单", q:"《我的世界》是一款什么类型的游戏？", opts:["沙盒建造","竞速","格斗","音游"], a:0, exp:"我的世界以方块搭建和自由探索为核心，是史上最畅销的游戏之一。"},
+  {cat:"主机", d:"简单", q:"《塞尔达传说：王国之泪》是哪部作品的续作？", opts:["旷野之息","时之笛","风之杖","天空之剑"], a:0, exp:"王国之泪是旷野之息的正统续作，加入了天空岛和究极手建造。"},
+  {cat:"主机", d:"进阶", q:"《黑神话：悟空》中，玩家操控的主角被称为什么？", opts:["天命人","孙悟空","六耳猕猴","金蝉子"], a:0, exp:"主角是寻找大圣根器的「天命人」，并不是孙悟空本人。"},
+  {cat:"主机", d:"进阶", q:"《艾尔登法环》的故事舞台叫什么？", opts:["交界地","洛斯里克","亚楠","苇名"], a:0, exp:"交界地由黄金树统治；亚楠出自血源诅咒，苇名出自只狼。"},
+  {cat:"主机", d:"进阶", q:"《只狼：影逝二度》的故事发生在哪个虚构国度？", opts:["苇名国","交界地","海拉鲁","陶森特"], a:0, exp:"只狼在战国末期的苇名国，守护神子九郎。"},
+  {cat:"主机", d:"进阶", q:"《生化危机 2》中，初到浣熊市的新人警察是？", opts:["里昂","克里斯","吉尔","威斯克"], a:0, exp:"里昂·S·肯尼迪第一天上班就撞上丧尸危机。"},
+  {cat:"主机", d:"进阶", q:"《刺客信条 2》的主角艾吉奥生活在哪个时代？", opts:["文艺复兴时期的意大利","古埃及","维京时代","美国独立战争"], a:0, exp:"艾吉奥在文艺复兴的佛罗伦萨成长为刺客大师。"},
+  {cat:"主机", d:"硬核", q:"《巫师 3》DLC「血与酒」的故事发生在？", opts:["陶森特公国","威伦","史凯利杰","诺维格瑞"], a:0, exp:"陶森特以葡萄酒闻名，血与酒被誉为史上最佳 DLC 之一。"},
+  {cat:"主机", d:"硬核", q:"《战神：诸神黄昏》中，北欧神话里预示末日的严冬叫什么？", opts:["芬布尔之冬","诸神黄昏","世界之蛇","彩虹桥"], a:0, exp:"芬布尔之冬持续三年，之后便是诸神黄昏。"},
+  {cat:"主机", d:"硬核", q:"《最后生还者 第二部》中，与艾莉对立的另一位可操控主角是？", opts:["艾比","乔尔","汤米","迪娜"], a:0, exp:"艾比是火萤医生的女儿，游戏在艾莉与艾比双线之间切换。"},
+  {cat:"主机", d:"硬核", q:"《塞尔达传说：时之笛》中陪伴林克的仙子叫什么？", opts:["纳薇","米多娜","菲","塔雅"], a:0, exp:"纳薇那句「Hey! Listen!」是无数玩家的童年记忆。"},
+  {cat:"主机", d:"硬核", q:"《侠盗猎车手：圣安地列斯》的主角是？", opts:["CJ（卡尔·约翰逊）","汤米","尼克","崔佛"], a:0, exp:"CJ 回到洛圣都重振 Grove Street 家族。"},
+  {cat:"主机", d:"硬核", q:"《黑暗之魂 3》中，玩家扮演的不死人被称为什么？", opts:["灰烬人","褪色者","猎人","狼"], a:0, exp:"灰烬人是无火的余灰；褪色者出自艾尔登法环。"},
+  {cat:"主机", d:"硬核", q:"《艾尔登法环》中，女武神玛莲妮亚体内寄宿着什么？", opts:["猩红腐败","癫火","死亡卢恩","星兽"], a:0, exp:"玛莲妮亚是猩红腐败的容器，她的绽放曾毁灭盖利德。"},
+  {cat:"主机", d:"硬核", q:"《黑神话：悟空》第三回「夜生白露」的关底 BOSS 是？", opts:["黄眉大王","黑熊精","黄风大圣","百眼魔君"], a:0, exp:"小西天的黄眉大王设局困住天命人，是第三回的最终敌人。"},
+  {cat:"主机", d:"硬核", q:"《塞尔达传说：王国之泪》中，天空文明遗迹属于哪个种族？", opts:["左纳乌族","希卡族","格鲁德族","卓拉族"], a:0, exp:"左纳乌族留下了天空岛和各种建造装置。"},
+
+  {cat:"街机", d:"简单", q:"《贪吃蛇》中，蛇吃到食物后会发生什么？", opts:["身体变长","速度变慢","获得无敌","分裂成两条"], a:0, exp:"吃得越多蛇越长，难度也随之上升，撞墙或撞到自己就结束。"},
+  {cat:"街机", d:"简单", q:"《泡泡龙》的玩法是？", opts:["发射泡泡凑齐同色消除","驾驶飞船射击","操控小人跳跃","经营店铺"], a:0, exp:"发射彩色泡泡，三颗同色相连即可消除。"},
+  {cat:"街机", d:"简单", q:"《街头霸王》中，中国女格斗家春丽的招牌腿法是？", opts:["百裂脚","旋风腿","波动拳","升龙拳"], a:0, exp:"百裂脚是春丽的标志性招式，旋风腿是肯的招式。"},
+  {cat:"街机", d:"简单", q:"《拳皇》中，与草薙京宿命对决的对手是？", opts:["八神庵","坂崎良","特瑞","金家藩"], a:0, exp:"草薙京与八神庵是拳皇最经典的宿命对决组合。"},
+  {cat:"街机", d:"简单", q:"《雷电》是一款什么类型的街机游戏？", opts:["纵版射击","横版过关","格斗","赛车"], a:0, exp:"雷电是经典纵版射击游戏，靠走位躲弹幕、吃道具强化火力。"},
+  {cat:"街机", d:"简单", q:"《三国战纪》中，以下哪位是可选武将？", opts:["关羽","吕布","曹操","孙权"], a:0, exp:"三国战纪可选关羽、张飞、赵云、黄忠、诸葛亮等武将。"},
+  {cat:"街机", d:"简单", q:"《雪人兄弟》中，雪人用什么困住敌人？", opts:["雪球","冰柱","胡萝卜","雪橇"], a:0, exp:"用雪把敌人滚成大雪球再推飞，是雪人兄弟的核心玩法。"},
+  {cat:"街机", d:"进阶", q:"《合金弹头》系列的主角之一是？", opts:["马尔可","兰博","魂斗罗比尔","洛克人"], a:0, exp:"马尔可·罗西是合金弹头的标志性主角。"},
+  {cat:"街机", d:"进阶", q:"街机名作《恐龙快打》的英文名是？", opts:["Cadillacs and Dinosaurs","Dino Crisis","Jurassic Park","Dino Hunter"], a:0, exp:"恐龙快打改编自漫画《凯迪拉克与恐龙》。"},
+  {cat:"街机", d:"进阶", q:"《双截龙》的主角是一对什么关系？", opts:["兄弟","父子","师徒","夫妻"], a:0, exp:"比利和吉米两兄弟为救女友玛丽安而战。"},
+  {cat:"街机", d:"进阶", q:"《名将》（Captain Commando）是哪个厂商的街机游戏？", opts:["卡普空","SNK","世嘉","南梦宫"], a:0, exp:"名将是卡普空的横版过关游戏，四名角色各有特色。"},
+  {cat:"街机", d:"进阶", q:"《打击者 1945》是哪家公司的纵版射击游戏？", opts:["彩京","卡普空","SNK","太东"], a:0, exp:"彩京以打击者系列闻名，是射击游戏黄金年代的代表厂商。"},
+  {cat:"街机", d:"硬核", q:"《街头霸王 II》最初于哪一年推出？", opts:["1991 年","1987 年","1995 年","1984 年"], a:0, exp:"1991 年街霸 II 引爆格斗游戏热潮，奠定了对战格斗的格局。"},
+  {cat:"街机", d:"硬核", q:"《吃豆人》最初于哪一年问世？", opts:["1980 年","1975 年","1985 年","1990 年"], a:0, exp:"1980 年南梦宫推出吃豆人，成为街机史上最赚钱的游戏之一。"},
+  {cat:"街机", d:"硬核", q:"任天堂 1981 年街机名作《大金刚》的设计师是？", opts:["宫本茂","岩谷彻","横井军平","坂口博信"], a:0, exp:"大金刚是宫本茂的成名作，马里奥（当时叫跳跃人）也由此诞生。"},
+  {cat:"街机", d:"硬核", q:"《太空侵略者》的设计师是？", opts:["西角友宏","宫本茂","岩谷彻","铃木裕"], a:0, exp:"西角友宏 1978 年设计的太空侵略者开启了街机射击时代。"},
+  {cat:"街机", d:"硬核", q:"《拳皇》系列的第一部作品是？", opts:["拳皇 94","拳皇 95","拳皇 97","拳皇 98"], a:0, exp:"拳皇 94 汇集了饿狼传说、龙虎之拳等 SNK 明星角色。"},
+  {cat:"街机", d:"硬核", q:"《魂斗罗》街机版最初于哪一年推出？", opts:["1987 年","1985 年","1990 年","1993 年"], a:0, exp:"1987 年魂斗罗街机版问世，FC 版则因 30 条命秘籍家喻户晓。"},
+
+  {cat:"电竞", d:"简单", q:"英雄联盟召唤师峡谷的标准对局是几人对几人？", opts:["5v5","3v3","6v6","1v1"], a:0, exp:"召唤师峡谷是经典 5v5 三路推塔玩法。"},
+  {cat:"电竞", d:"简单", q:"FPS 是什么类型游戏的缩写？", opts:["第一人称射击","第三人称动作","即时战略","角色扮演"], a:0, exp:"FPS = First Person Shooter，第一人称射击。"},
+  {cat:"电竞", d:"简单", q:"Dota 2 获胜的条件是摧毁敌方的什么？", opts:["遗迹（世界之树/冰封王座）","防御塔","兵营","泉水"], a:0, exp:"摧毁敌方遗迹即获胜，防御塔和兵营只是必经之路。"},
+  {cat:"电竞", d:"简单", q:"《Apex 英雄》是一款什么类型的游戏？", opts:["大逃杀射击","MOBA","塔防","竞速"], a:0, exp:"Apex 是小队大逃杀，角色技能 + 枪械射击结合。"},
+  {cat:"电竞", d:"进阶", q:"英雄联盟 LCK 赛区指的是哪个国家？", opts:["韩国","中国大陆","欧洲","北美"], a:0, exp:"LCK 是韩国赛区，T1、Gen.G 都在此。"},
+  {cat:"电竞", d:"进阶", q:"Faker 在比赛中主要担任什么位置？", opts:["中单","打野","上单","辅助"], a:0, exp:"Faker 是中单选手，招牌英雄包括瑞兹、乐芙兰、加里奥。"},
+  {cat:"电竞", d:"进阶", q:"《无畏契约》中，玩家操控的角色被称为什么？", opts:["特工","英雄","干员","式神"], a:0, exp:"无畏契约的角色叫特工（Agent），各有专属技能。"},
+  {cat:"电竞", d:"进阶", q:"《守望先锋 2》的标准对局是几人对几人？", opts:["5v5","6v6","4v4","8v8"], a:0, exp:"守望先锋 2 改为 5v5，每队一名坦克。"},
+  {cat:"电竞", d:"进阶", q:"CS 系列中，「ECO 局」指的是？", opts:["省钱买装备的回合","全员冲锋的回合","只用狙击的回合","暂停回合"], a:0, exp:"经济不足时少买枪攒钱，称为 ECO 局。"},
+  {cat:"电竞", d:"硬核", q:"英雄联盟 S8 全球总决赛（2018）冠军战队是？", opts:["IG","RNG","EDG","FPX"], a:0, exp:"IG 在 2018 年拿下 LPL 首个 S 赛冠军。"},
+  {cat:"电竞", d:"硬核", q:"英雄联盟 S11 全球总决赛（2021）冠军战队是？", opts:["EDG","DWG","T1","RNG"], a:0, exp:"EDG 在 2021 年决赛击败卫冕冠军 DK 夺冠。"},
+  {cat:"电竞", d:"硬核", q:"Dota 2 TI6（2016）冠军战队是？", opts:["Wings","OG","Liquid","LGD"], a:0, exp:"中国战队 Wings 以多变的战术拿下 TI6 冠军。"},
+  {cat:"电竞", d:"硬核", q:"RNG 战队曾几次夺得英雄联盟 MSI 冠军？", opts:["3 次","1 次","2 次","4 次"], a:0, exp:"RNG 在 2018、2021、2022 三夺 MSI 冠军。"},
+  {cat:"电竞", d:"硬核", q:"CS 传奇狙击手 s1mple 来自哪个国家？", opts:["乌克兰","俄罗斯","丹麦","瑞典"], a:0, exp:"s1mple 是乌克兰选手，被誉为 CS:GO 历史最佳。"},
+  {cat:"电竞", d:"硬核", q:"2023 年 IEM 卡托维兹星际争霸 II 冠军李培楠使用什么种族？", opts:["人族","虫族","星灵","随机"], a:0, exp:"人族选手李培楠夺冠，成为首位夺得该赛事冠军的中国选手。"},
+  {cat:"电竞", d:"硬核", q:"Dota 2 TI8（2018）决赛，LGD 输给了哪支战队？", opts:["OG","Liquid","EG","Secret"], a:0, exp:"OG 从预选赛一路逆袭，在 TI8 决赛击败 LGD 夺冠。"},
+  {cat:"电竞", d:"硬核", q:"2024 年无畏契约全球冠军赛冠军战队是？", opts:["EDG","PRX","SEN","TH"], a:0, exp:"EDG 在 2024 年拿下无畏契约全球冠军赛冠军。"},
+  {cat:"电竞", d:"硬核", q:"《和平精英》职业联赛的简称是？", opts:["PEL","KPL","LPL","VCT"], a:0, exp:"PEL 是和平精英职业联赛，KPL 是王者荣耀职业联赛。"}
+];
+
+var ORIG_DIFF = ["简单","简单","简单","进阶","进阶","进阶","简单","硬核","进阶",
+  "简单","简单","进阶","进阶","进阶","简单","简单","简单","进阶",
+  "简单","进阶","进阶","硬核","进阶","简单","进阶","硬核","硬核",
+  "简单","进阶","简单","进阶","简单","进阶","简单","简单","进阶"];
+BANK.forEach(function(q,i){ if(!q.d) q.d = ORIG_DIFF[i] || "进阶"; });
+var CAT_COLOR = {"手游":"#ff6b9d","主机":"#3fd8e0","街机":"#ffb43a","电竞":"#c6f24e"};
+var TOTAL = 10, TIME_LIMIT = 15, MAX_LIVES = 3;
+
+var TITLES = [
+  {min:10, name:"游戏百科", sub:"10 题全对！从街机厅到电竞舞台，没有你不知道的。"},
+  {min:9,  name:"王者玩家", sub:"只差一步封神，这知识储备已经能去解说比赛了。"},
+  {min:8,  name:"钻石玩家", sub:"硬核玩家认证，冷门梗也难不倒你。"},
+  {min:7,  name:"铂金玩家", sub:"功底扎实，再补几款经典游戏就上王者了。"},
+  {min:5,  name:"黄金玩家", sub:"主流游戏都门儿清，经典老梗再补补课。"},
+  {min:3,  name:"白银玩家", sub:"玩过不少，但有些经典还没补完。"},
+  {min:0,  name:"青铜玩家", sub:"刚入坑不久吧？多开几局，称号马上升级。"}
+];
+var LADDER = [
+  ["游戏百科","答对 10 题"],["王者玩家","答对 9 题"],["钻石玩家","答对 8 题"],
+  ["铂金玩家","答对 7 题"],["黄金玩家","答对 5–6 题"],["白银玩家","答对 3–4 题"],["青铜玩家","答对 0–2 题"]
+];
+
+/* ============ 状态 ============ */
+var state = null;
+var bestScore = null; /* 本机持久化 */
+var soundOn = true;
+var audioCtx = null;
+var mode = "classic"; /* classic | pk */
+var lbReturn = "start";
+
+/* PK 虚拟对手：skill 为答对概率，speed 为平均答题秒数（越小越快） */
+var OPPONENTS = [
+  {name:"青铜阿杰", desc:"刚入坑 · 手速慢", skill:.42, speed:10.5, color:"#ffb43a"},
+  {name:"小桃", desc:"手游达人 · 王者常客", skill:.62, speed:8, color:"#ff6b9d"},
+  {name:"夜猫", desc:"街机厅老炮", skill:.72, speed:7, color:"#3fd8e0"},
+  {name:"老K", desc:"电竞解说 · 冷知识王", skill:.8, speed:6.2, color:"#c6f24e"},
+  {name:"星尘", desc:"全平台制霸 · 榜一常客", skill:.9, speed:5, color:"#b79cff"}
+];
+/* 演示排行榜（虚拟玩家） */
+var LEADERBOARD = [
+  {name:"星尘", score:2465, correct:10},
+  {name:"老K", score:2208, correct:9},
+  {name:"夜猫", score:1986, correct:9},
+  {name:"柠檬茶", score:1754, correct:8},
+  {name:"大熊", score:1521, correct:8},
+  {name:"小桃", score:1330, correct:7},
+  {name:"阿炮", score:1105, correct:6},
+  {name:"青铜阿杰", score:842, correct:5},
+  {name:"路人甲", score:610, correct:4},
+  {name:"新手小白", score:388, correct:3}
+];
+var playerEntry = null; /* 你在榜上的成绩（本机浏览器持久化最高分） */
+var category = "混排", diffMode = "all", pkLevel = "random";
+var wrongBook = {}; /* qtext -> {q,cat,d,opts,answer,exp,count} */
+var recentIds = []; /* 上一局题目，避免相邻局过度重复 */
+var wbReturn = "start";
+function storeGet(k, fallback){
+  try{ var v = localStorage.getItem("gq_"+k); return v===null?fallback:JSON.parse(v); }catch(e){ return fallback; }
+}
+function storeSet(k, v){ try{ localStorage.setItem("gq_"+k, JSON.stringify(v)); }catch(e){} }
+bestScore = storeGet("best", null);
+playerEntry = storeGet("player", null);
+soundOn = storeGet("sound", true);
+wrongBook = storeGet("wrong", {}) || {};
+recentIds = storeGet("recent", []) || [];
+if(playerEntry && (bestScore===null || playerEntry.score>bestScore)) bestScore = playerEntry.score;
+
+function $(id){ return document.getElementById(id); }
+function shuffle(arr){
+  var a = arr.slice();
+  for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; }
+  return a;
+}
+function showScreen(name){
+  ["start","quiz","result","leaderboard","wrongbook"].forEach(function(n){
+    $("screen-"+n).classList.toggle("active", n===name);
+    if(n===name) $("screen-"+n).scrollTop = 0;
+  });
+}
+
+/* ============ 音效（合成，无音频文件） ============ */
+function beep(freq, dur, delay, type){
+  if(!soundOn) return;
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    var t = audioCtx.currentTime + (delay||0);
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type||"sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.14, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t+dur);
+  }catch(e){}
+}
+function sndCorrect(){ beep(660,.12,0); beep(880,.16,.09); }
+function sndWrong(){ beep(220,.22,0,"square"); beep(160,.28,.1,"square"); }
+function sndClick(){ beep(520,.06,0); }
+
+/* ============ 抽题：分类/难度配额 + 避开上一局题目，同局不重复 ============ */
+function mapQuestion(q){
+  var opts = shuffle(q.opts.map(function(text,i){ return {text:text, right:i===q.a}; }));
+  return {cat:q.cat, d:q.d||"进阶", q:q.q, exp:q.exp, opts:opts};
+}
+function drawQuestions(custom){
+  if(custom && custom.length) return shuffle(custom).slice(0,TOTAL).map(mapQuestion);
+  var pool = BANK.filter(function(q){ return category==="混排" || q.cat===category; });
+  var quotas = {
+    all:{ "简单":3, "进阶":4, "硬核":3 },
+    easy:{ "简单":7, "进阶":3 },
+    medium:{ "简单":3, "进阶":5, "硬核":2 },
+    hard:{ "进阶":2, "硬核":8 }
+  }[diffMode] || {};
+  var recent = {};
+  recentIds.forEach(function(id){ recent[id]=1; });
+  function ordered(list){
+    var fresh = shuffle(list.filter(function(q){ return !recent[q.q]; }));
+    var old = shuffle(list.filter(function(q){ return recent[q.q]; }));
+    return fresh.concat(old);
+  }
+  var picked = [], used = {}, catCount = {}, reserve = [];
+  function tryPick(q, enforceCap){
+    if(used[q.q]) return false;
+    if(enforceCap && category==="混排" && (catCount[q.cat]||0) >= 3) return false;
+    picked.push(q); used[q.q]=1; catCount[q.cat]=(catCount[q.cat]||0)+1;
+    return true;
+  }
+  ["简单","进阶","硬核"].forEach(function(d){
+    var need = quotas[d]||0;
+    ordered(pool.filter(function(q){ return q.d===d; })).forEach(function(q){
+      if(need>0 && tryPick(q,true)) need--;
+      else reserve.push(q);
+    });
+  });
+  reserve = ordered(reserve);
+  for(var i=0;i<reserve.length && picked.length<TOTAL;i++) tryPick(reserve[i],true);
+  for(var j=0;j<reserve.length && picked.length<TOTAL;j++) tryPick(reserve[j],false);
+  if(picked.length<TOTAL){
+    ordered(pool).forEach(function(q){ if(picked.length<TOTAL) tryPick(q,false); });
+  }
+  return shuffle(picked).map(mapQuestion);
+}
+
+/* ============ 流程 ============ */
+function pickOpponent(){
+  if(pkLevel==="bronze") return OPPONENTS[0];
+  if(pkLevel==="normal") return OPPONENTS[1+Math.floor(Math.random()*2)];
+  if(pkLevel==="hard") return OPPONENTS[3];
+  if(pkLevel==="demon") return OPPONENTS[4];
+  return OPPONENTS[Math.floor(Math.random()*OPPONENTS.length)];
+}
+function startGame(custom){
+  var qs = drawQuestions(custom);
+  state = {
+    questions: qs, total: qs.length, idx:0, score:0, lives:MAX_LIVES,
+    streak:0, bestStreak:0, correct:0, history:[],
+    remain:TIME_LIMIT, timerId:null, locked:false, removed:{}, paused:false,
+    props:{fifty:true, time:true, revive:true}, review: !!custom,
+    opponent: (mode==="pk" && !custom) ? pickOpponent() : null,
+    oppScore:0, oppCorrect:0, oppTimer:null, oppDone:false, oppRight:false, oppGain:0
+  };
+  recentIds = qs.map(function(q){ return q.q; });
+  storeSet("recent", recentIds);
+  showScreen("quiz");
+  $("hud-hearts").style.display = state.opponent ? "none" : "";
+  $("pkbar").className = "pkbar" + (state.opponent ? " on" : "");
+  if(state.opponent){
+    var av = $("pk-avatar");
+    av.textContent = state.opponent.name.slice(-1);
+    av.style.background = state.opponent.color;
+    $("pk-name").textContent = state.opponent.name;
+    $("pk-desc").textContent = state.opponent.desc;
+    renderPk("对手已就位，同题竞速开始！");
+  }
+  renderHearts(); renderHud(); renderDots(); renderProps();
+  loadQuestion();
+}
+
+/* ============ PK 对手 ============ */
+function renderPk(statusHtml){
+  if(!state || !state.opponent) return;
+  $("pk-my").textContent = state.score;
+  $("pk-opp").textContent = state.oppScore;
+  var total = state.score + state.oppScore;
+  var mine = total ? Math.round(state.score/total*100) : 50;
+  $("pk-race-me").style.width = mine + "%";
+  $("pk-race-opp").style.width = (100-mine) + "%";
+  if(statusHtml) $("pk-status").innerHTML = statusHtml;
+}
+function opponentGain(delaySec){
+  var remain = Math.max(0, TIME_LIMIT - delaySec);
+  return 100 + Math.round(remain/TIME_LIMIT*100);
+}
+function resolveOpponent(delaySec){
+  if(state.oppDone) return;
+  state.oppDone = true;
+  state.oppRight = Math.random() < state.opponent.skill;
+  state.oppGain = state.oppRight ? opponentGain(delaySec) : 0;
+  if(state.oppRight){ state.oppScore += state.oppGain; state.oppCorrect++; }
+}
+function scheduleOpponent(){
+  if(!state.opponent) return;
+  state.oppDone = false; state.oppRight = false; state.oppGain = 0;
+  renderPk("<b>" + escapeHtml(state.opponent.name) + "</b> 正在思考…");
+  var delay = Math.max(1.8, state.opponent.speed * (0.55 + Math.random()*0.9));
+  delay = Math.min(delay, TIME_LIMIT - 0.5);
+  state.oppDelay = delay;
+  clearTimeout(state.oppTimer);
+  state.oppTimer = setTimeout(function(){
+    if(state.locked) return;
+    resolveOpponent(delay);
+    renderPk(state.oppRight
+      ? "<b>" + escapeHtml(state.opponent.name) + "</b> 已抢答对 +" + state.oppGain + " 分，快追！"
+      : "<b>" + escapeHtml(state.opponent.name) + "</b> 答错了，机会来了！");
+  }, delay*1000);
+}
+
+function renderHearts(){
+  var heart = '<svg class="heart{cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.9-10-9.3C.4 8.6 2.3 5 5.7 5c2 0 3.4 1.1 4.3 2.4.9-1.3 2.3-2.4 4.3-2.4 3.4 0 5.3 3.6 3.7 6.7C19.5 16.1 12 21 12 21z"/></svg>';
+  var html = "";
+  for(var i=0;i<MAX_LIVES;i++) html += heart.replace("{cls}", i<state.lives?"":" lost");
+  $("hud-hearts").innerHTML = html;
+  $("hud-hearts").setAttribute("aria-label","剩余生命 "+state.lives);
+}
+function renderHud(){
+  $("hud-score").textContent = state.score;
+  var on = state.streak>=2;
+  $("hud-streak").classList.toggle("on", on);
+  if(on) $("streak-num").textContent = "连对 " + state.streak;
+}
+function renderDots(){
+  var html = "";
+  for(var i=0;i<state.total;i++){
+    var cls = "dotp";
+    if(i < state.history.length) cls += state.history[i].right ? " done" : " miss";
+    else if(i === state.idx) cls += " now";
+    html += '<span class="'+cls+'"></span>';
+  }
+  $("dots").innerHTML = html;
+}
+
+function renderProps(){
+  if(!state) return;
+  var f=$("prop-fifty"), t=$("prop-time"), r=$("prop-revive");
+  f.disabled = !state.props.fifty || state.locked;
+  f.innerHTML = "去掉两错<small>"+(state.props.fifty?"每局 1 次":"已使用")+"</small>";
+  t.disabled = !state.props.time || state.locked;
+  t.innerHTML = "加时 5 秒<small>"+(state.props.time?"每局 1 次":"已使用")+"</small>";
+  r.disabled = !state.props.revive || !!state.opponent || state.lives>=MAX_LIVES;
+  r.innerHTML = "复活 +1 命<small>"+(!state.props.revive?"已使用":state.opponent?"PK 不扣命":"经典模式 · 1 次")+"</small>";
+}
+function useFifty(){
+  if(!state || state.locked || !state.props.fifty) return;
+  var cur = state.questions[state.idx];
+  var wrongIdx = shuffle(cur.opts.map(function(o,i){ return i; }).filter(function(i){ return !cur.opts[i].right && !state.removed[i]; }));
+  wrongIdx.slice(0,2).forEach(function(i){
+    state.removed[i]=1;
+    var b=$("options").children[i];
+    b.disabled=true; b.classList.add("removed");
+  });
+  state.props.fifty=false; sndClick(); renderProps();
+}
+function useTime(){
+  if(!state || state.locked || !state.props.time) return;
+  state.remain += 5;
+  state.props.time=false; sndClick(); updateTimerUI(); renderProps();
+}
+function useRevive(){
+  if(!state || !state.props.revive || state.opponent || state.lives>=MAX_LIVES) return;
+  state.props.revive=false;
+  state.lives++;
+  renderHearts(); sndCorrect(); renderProps();
+  if(state.locked){
+    var last = state.idx===state.total-1 || state.lives<=0;
+    $("btn-next").textContent = last ? "查看结果 →" : "下一题 →";
+  }
+}
+
+function loadQuestion(){
+  var cur = state.questions[state.idx];
+  state.locked = false;
+  state.removed = {};
+  state.remain = TIME_LIMIT;
+  $("q-now").textContent = state.idx+1;
+  $("q-total").textContent = state.total;
+  var catEl = $("q-cat");
+  catEl.textContent = cur.cat==="手游"?"热门手游":cur.cat==="主机"?"主机大作":cur.cat==="街机"?"经典街机":"电竞常识";
+  catEl.style.background = CAT_COLOR[cur.cat];
+  $("q-diff").textContent = cur.d;
+  $("q-no").textContent = "QUESTION " + (state.idx+1) + " / " + state.total;
+  $("q-text").textContent = cur.q;
+  $("feedback").className = "feedback";
+  $("feedback").innerHTML = "";
+  $("btn-next").className = "btn-next";
+  var hint = $("quiz-hint");
+  hint.textContent = "点一个选项作答，答完后点底部按钮进入下一题";
+  hint.className = "quiz-hint" + (state.idx===0 ? " show" : "");
+  $("gain").className = "gain";
+
+  var letters = ["A","B","C","D"];
+  var box = $("options");
+  box.innerHTML = "";
+  cur.opts.forEach(function(opt, i){
+    var b = document.createElement("button");
+    b.className = "opt";
+    b.innerHTML = '<span class="letter">'+letters[i]+'</span><span></span>'+
+      '<svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">'+
+      (opt.right ? '<path d="M20 6 9 17l-5-5"/>' : '<path d="M18 6 6 18M6 6l12 12"/>') + '</svg>';
+    b.children[1].textContent = opt.text;
+    b.addEventListener("click", function(){ answer(i); });
+    box.appendChild(b);
+  });
+  renderDots(); renderHud(); renderProps();
+  scheduleOpponent();
+  updateTimerUI();
+  startTimer();
+}
+function startTimer(){
+  clearInterval(state.timerId);
+  var last = performance.now();
+  state.timerId = setInterval(function(){
+    var now = performance.now();
+    if(!state.paused) state.remain -= (now-last)/1000;
+    last = now;
+    if(state.remain <= 0){
+      state.remain = 0;
+      updateTimerUI();
+      answer(-1); /* 超时 */
+      return;
+    }
+    updateTimerUI();
+  }, 50);
+}
+
+function updateTimerUI(){
+  var r = Math.max(0, state.remain);
+  var num = $("timer-num"), fill = $("timer-fill");
+  num.innerHTML = Math.ceil(r) + "<small> 秒</small>";
+  fill.style.width = Math.min(100, r/TIME_LIMIT*100) + "%";
+  var cls = r<=4 ? "danger" : (r<=8 ? "warn" : "");
+  fill.className = "timer-fill" + (cls?" "+cls:"");
+  num.className = "timer-num" + (r<=4?" danger":"");
+}
+
+function answer(pick){
+  if(state.locked || state.paused) return;
+  if(pick>=0 && state.removed[pick]) return;
+  state.locked = true;
+  clearInterval(state.timerId);
+  if(state.opponent){
+    clearTimeout(state.oppTimer);
+    if(!state.oppDone) resolveOpponent(Math.max(state.oppDelay||9, TIME_LIMIT-state.remain+1));
+  }
+  var cur = state.questions[state.idx];
+  var rightIdx = cur.opts.findIndex(function(o){ return o.right; });
+  var isRight = pick === rightIdx;
+  var gained = 0, detail = "";
+
+  var btns = $("options").children;
+  for(var i=0;i<btns.length;i++){
+    btns[i].disabled = true;
+    if(i===rightIdx) btns[i].classList.add("correct");
+    else if(i===pick) btns[i].classList.add("wrong");
+    else btns[i].classList.add("dim");
+  }
+
+  if(isRight){
+    state.streak++;
+    state.bestStreak = Math.max(state.bestStreak, state.streak);
+    state.correct++;
+    var timeBonus = Math.min(100, Math.round(state.remain/TIME_LIMIT*100));
+    var streakBonus = state.streak>=2 ? Math.min((state.streak-1)*20, 100) : 0;
+    gained = 100 + timeBonus + streakBonus;
+    state.score += gained;
+    detail = "基础 100 + 速度奖励 " + timeBonus +
+             (streakBonus ? " + 连对奖励 " + streakBonus : "");
+    sndCorrect();
+    var gain = $("gain");
+    gain.textContent = "+" + gained;
+    gain.className = "gain show";
+  }else{
+    state.streak = 0;
+    state.lives--;
+    sndWrong();
+    renderHearts();
+    var shell = $("shell");
+    shell.classList.remove("shake"); void shell.offsetWidth; shell.classList.add("shake");
+  }
+
+  state.history.push({
+    q:cur.q, right:isRight,
+    mine: pick>=0 ? cur.opts[pick].text : "（超时未答）",
+    answer: cur.opts[rightIdx].text
+  });
+  /* 错题本：答错收录，答对移出 */
+  if(isRight){
+    if(wrongBook[cur.q]){ delete wrongBook[cur.q]; storeSet("wrong", wrongBook); }
+  }else{
+    var bankQ = BANK.filter(function(x){ return x.q===cur.q; })[0];
+    if(bankQ){
+      var prev = wrongBook[cur.q];
+      wrongBook[cur.q] = {q:bankQ.q, cat:bankQ.cat, d:bankQ.d, opts:bankQ.opts, a:bankQ.a, exp:bankQ.exp, count:(prev?prev.count:0)+1};
+      storeSet("wrong", wrongBook);
+    }
+  }
+  updateWrongButtons();
+
+  var fb = $("feedback");
+  fb.className = "feedback show " + (isRight?"good":"bad");
+  var title = isRight
+    ? '答对了！<span class="fb-score">+' + gained + ' 分</span>'
+    : (state.opponent
+        ? (pick<0 ? "超时了，本题不得分" : "答错了，本题不得分")
+        : (pick<0 ? "超时了，扣一条命" : "答错了，扣一条命"));
+  var oppLine = "";
+  if(state.opponent){
+    oppLine = '<p>对手 <b>' + escapeHtml(state.opponent.name) + '</b> ' +
+      (state.oppRight ? '答对 +' + state.oppGain + ' 分' : '答错，不得分') +
+      '（当前 ' + state.score + ' : ' + state.oppScore + '）</p>';
+  }
+  fb.innerHTML = '<b class="fb-title">'+title+'</b>' +
+    (isRight ? '<p>'+detail+'</p>' : '') +
+    oppLine +
+    '<p>'+cur.exp+'</p>';
+
+  renderHud(); renderDots(); renderProps();
+  if(state.opponent) renderPk(state.score>state.oppScore
+    ? "你暂时领先 <b>" + (state.score-state.oppScore) + "</b> 分，稳住！"
+    : state.score<state.oppScore
+      ? "你落后 <b>" + (state.oppScore-state.score) + "</b> 分，下一题抢回来！"
+      : "比分打平，下一题分胜负！");
+
+  var last = state.idx === state.total-1 || (!state.opponent && state.lives<=0);
+  if(state.idx===0){
+    $("quiz-hint").textContent = last ? "答完了，点底部按钮查看结果" : "答完了，点底部「下一题」继续";
+  }
+  var next = $("btn-next");
+  next.textContent = last ? "查看结果 →" : "下一题 →";
+  next.className = "btn-next show";
+  next.focus({preventScroll:true});
+}
+
+function nextStep(){
+  sndClick();
+  if(state.idx === state.total-1 || (!state.opponent && state.lives<=0)){ finish(); return; }
+  state.idx++;
+  loadQuestion();
+  $("screen-quiz").scrollTop = 0;
+}
+
+function titleFor(correct){
+  for(var i=0;i<TITLES.length;i++) if(correct>=TITLES[i].min) return TITLES[i];
+  return TITLES[TITLES.length-1];
+}
+
+function finish(){
+  clearInterval(state.timerId);
+  clearTimeout(state.oppTimer);
+  var scaled = state.total ? Math.round(state.correct/state.total*10) : 0;
+  if(state.correct===state.total && state.total>0) scaled = 10;
+  var t = state.review
+    ? {name: state.correct===state.total ? "错题全清" : "继续加油",
+       sub: "错题重练完成，答对的题已移出错题本。"}
+    : titleFor(scaled);
+  state.title = t.name;
+  var answered = state.history.length;
+  $("r-title").textContent = t.name;
+  $("r-sub").textContent = (!state.opponent && state.lives<=0 && answered<state.total
+      ? "3 条命用完了，本局在第 " + answered + " 题结束。" : "") + t.sub;
+
+  /* 排行榜：以本机持久化的最高分计入（错题重练不计入榜单） */
+  if(!state.review && (!playerEntry || state.score > playerEntry.score)){
+    playerEntry = {name:"你", score:state.score, correct:scaled, you:true};
+    storeSet("player", playerEntry);
+  }
+  if(!playerEntry) playerEntry = {name:"你", score:state.score, correct:scaled, you:true};
+  var rank = leaderboardRows().findIndex(function(r){ return r.you; }) + 1;
+  $("r-rank").innerHTML = state.review
+    ? "错题重练不计入排行榜"
+    : "演示排行榜第 <b>" + rank + "</b> 名" +
+      (rank===1 ? "，登顶了！" : "，距上一名还差 " + (leaderboardRows()[rank-2].score - playerEntry.score + 1) + " 分");
+
+  /* PK 结算 */
+  var pkBox = $("pk-result");
+  if(state.opponent){
+    pkBox.className = "pk-result on";
+    var verdict = state.score>state.oppScore ? "PK 胜利！" :
+                  state.score<state.oppScore ? "惜败…" : "平局！";
+    $("pk-verdict").textContent = verdict;
+    $("pk-final-my").textContent = state.score;
+    $("pk-final-opp").textContent = state.oppScore;
+    $("pk-final-name").textContent = state.opponent.name;
+    $("pk-final-note").textContent = "你答对 " + state.correct + " 题 · 对手答对 " + state.oppCorrect + " 题";
+    if(state.score>state.oppScore){ beep(784,.14,.05); beep(1046,.22,.18); }
+  }else{
+    pkBox.className = "pk-result";
+  }
+  $("r-score").textContent = state.score;
+  $("r-correct").textContent = state.correct + "/" + state.total;
+  $("r-streak").textContent = state.bestStreak;
+  $("r-acc").textContent = (answered? Math.round(state.correct/answered*100):0) + "%";
+
+  $("ladder").innerHTML = LADDER.map(function(r){
+    return '<div class="rung'+(r[0]===t.name?" me":"")+'"><span>'+r[0]+'</span><span>'+r[1]+'</span></div>';
+  }).join("");
+
+  $("review").innerHTML = state.history.map(function(h,i){
+    return '<div class="rev-item"><span class="rev-tag '+(h.right?"ok":"no")+'">'+(h.right?"答对":"答错")+'</span>'+
+      '<div class="rq">'+(i+1)+'. '+escapeHtml(h.q)+'</div>'+
+      '<div class="ra">正确答案：<b>'+escapeHtml(h.answer)+'</b>'+
+      (h.right?"":'　你的选择：<span class="mywrong">'+escapeHtml(h.mine)+'</span>')+'</div></div>';
+  }).join("");
+
+  if(!state.review && (bestScore===null || state.score>bestScore)){
+    bestScore = state.score; storeSet("best", bestScore);
+  }
+  var wrongCount = state.history.filter(function(h){ return !h.right; }).length;
+  $("btn-retry-wrong").style.display = wrongCount ? "" : "none";
+  $("btn-retry-wrong").textContent = "重练本局错题（" + wrongCount + " 题）";
+  updateWrongButtons();
+  makeShareCard(rank);
+  showScreen("result");
+  if(state.correct>=8){ beep(660,.14,0); beep(880,.14,.12); beep(1100,.22,.24); }
+}
+
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function updateBest(){
+  $("bestline").innerHTML = bestScore===null ? "" :
+    "历史最高分：<b>" + bestScore + "</b> 分（保存在本机浏览器）";
+  updateWrongButtons();
+}
+
+/* ============ 成绩卡（文案 + 图片） ============ */
+function modeLabel(){
+  if(state.review) return "错题重练";
+  var base = state.opponent ? ("PK 对战 vs " + state.opponent.name) : "经典模式";
+  var cat = category==="混排" ? "经典混排" : category+"专场";
+  var diff = {all:"全部难度",easy:"简单",medium:"进阶",hard:"硬核"}[diffMode];
+  return base + " · " + cat + " · " + diff;
+}
+function makeShareCard(rank){
+  var text = "🎮 游戏知识大挑战\n" +
+    "称号：" + state.title + "｜得分：" + state.score + " 分\n" +
+    "答对 " + state.correct + "/" + state.total + " 题 · 最高连对 " + state.bestStreak +
+    (state.review ? "" : " · 演示榜第 " + rank + " 名") + "\n" +
+    modeLabel() + "\n你能超过我吗？来挑战一下！";
+  $("share-text").textContent = text;
+  var cv = document.createElement("canvas");
+  cv.width = 900; cv.height = 1200;
+  var g = cv.getContext("2d");
+  g.fillStyle = "#131922"; g.fillRect(0,0,900,1200);
+  g.fillStyle = "#1a2230";
+  g.beginPath(); g.roundRect(60,60,780,1080,48); g.fill();
+  g.strokeStyle = "#2b3749"; g.lineWidth = 3; g.stroke();
+  g.textAlign = "center";
+  g.fillStyle = "#c6f24e";
+  g.font = "900 64px 'Noto Sans SC', sans-serif";
+  g.fillText("游戏知识大挑战", 450, 210);
+  g.fillStyle = "#9aa7b8"; g.font = "700 34px 'Noto Sans SC', sans-serif";
+  g.fillText("本局称号", 450, 330);
+  g.fillStyle = "#ffb43a"; g.font = "900 110px 'Noto Sans SC', sans-serif";
+  g.fillText(state.title, 450, 460);
+  g.fillStyle = "#f4f6f8"; g.font = "900 170px 'Noto Sans SC', sans-serif";
+  g.fillText(String(state.score), 450, 680);
+  g.fillStyle = "#9aa7b8"; g.font = "700 36px 'Noto Sans SC', sans-serif";
+  g.fillText("最终得分", 450, 740);
+  g.fillStyle = "#f4f6f8"; g.font = "700 42px 'Noto Sans SC', sans-serif";
+  g.fillText("答对 " + state.correct + "/" + state.total + " 题 · 最高连对 " + state.bestStreak, 450, 850);
+  g.fillStyle = "#3fd8e0"; g.font = "700 38px 'Noto Sans SC', sans-serif";
+  g.fillText(state.review ? "错题重练" : "演示榜第 " + rank + " 名", 450, 925);
+  g.fillStyle = "#9aa7b8"; g.font = "400 34px 'Noto Sans SC', sans-serif";
+  g.fillText(modeLabel(), 450, 1010);
+  g.fillStyle = "#c6f24e"; g.font = "900 40px 'Noto Sans SC', sans-serif";
+  g.fillText("你能超过我吗？", 450, 1090);
+  var url = cv.toDataURL("image/png");
+  $("share-img").src = url;
+  $("btn-share-download").href = url;
+}
+
+/* ============ 错题本 ============ */
+function wrongList(){
+  return Object.keys(wrongBook).map(function(k){ return wrongBook[k]; })
+    .sort(function(a,b){ return b.count-a.count; });
+}
+function updateWrongButtons(){
+  var n = Object.keys(wrongBook).length;
+  $("btn-wrongbook").textContent = "错题本" + (n ? "（"+n+"）" : "");
+  $("btn-review-wrong").textContent = n ? "重练错题（"+Math.min(n,10)+" 题）" : "重练错题";
+  $("btn-result-wrong").textContent = "查看错题本" + (n ? "（"+n+"）" : "");
+}
+function renderWrongBook(){
+  var list = wrongList();
+  $("wb-note").textContent = list.length
+    ? "共 " + list.length + " 道错题，保存在本机浏览器；重练答对后自动移出。"
+    : "答错的题会自动收进来，保存在本机浏览器；重练答对后自动移出。";
+  $("wb-list").innerHTML = list.length ? list.map(function(w){
+    return '<div class="wb-item"><span class="rev-tag no">错 '+w.count+' 次</span>'+
+      '<div class="rq" style="font-weight:700">'+escapeHtml(w.q)+'</div>'+
+      '<div class="ra">'+escapeHtml(w.cat)+' · '+escapeHtml(w.d||"进阶")+'　正确答案：<b>'+escapeHtml(w.opts[w.a])+'</b></div>'+
+      '<div class="ra">'+escapeHtml(w.exp)+'</div></div>';
+  }).join("") : '<div class="empty-note">错题本是空的。<br>开一局，答错的题会自动收进来。</div>';
+  $("btn-wb-play").disabled = !list.length;
+  $("btn-wb-play").style.opacity = list.length ? "" : ".45";
+  $("btn-wb-clear").style.display = list.length ? "" : "none";
+}
+function openWrongBook(from){
+  wbReturn = from;
+  renderWrongBook();
+  showScreen("wrongbook");
+}
+function startWrongReview(list){
+  if(!list || !list.length) return;
+  setMode("classic");
+  startGame(list.slice(0,10));
+}
+
+/* ============ 首页选择说明 ============ */
+function updateStartNote(){
+  var cat = category==="混排" ? "四类混排" : category+"专场";
+  var diff = {all:"全部难度",easy:"简单难度为主",medium:"进阶难度为主",hard:"硬核难度为主"}[diffMode];
+  $("cta-note").textContent = mode==="pk"
+    ? "与虚拟对手同题竞速，10 题定胜负（不扣命）· " + cat + " · " + diff
+    : "题库共 " + BANK.length + " 题 · 每局抽 10 题 · " + cat + " · " + diff;
+}
+
+/* ============ 排行榜 ============ */
+function leaderboardRows(){
+  var rows = LEADERBOARD.slice();
+  if(playerEntry) rows.push(playerEntry);
+  rows.sort(function(a,b){ return b.score-a.score; });
+  return rows;
+}
+function renderLeaderboard(){
+  $("lb-list").innerHTML = leaderboardRows().map(function(r,i){
+    var t = titleFor(r.correct);
+    return '<div class="lb-row'+(r.you?" you":"")+'">' +
+      '<span class="lb-rank'+(i<3?" r"+(i+1):"")+'">'+(i+1)+'</span>' +
+      '<span class="avatar" style="background:'+(r.you?"var(--lime)":"var(--panel2)")+';'+(r.you?"":"color:var(--muted)")+'">'+escapeHtml(r.name.slice(-1))+'</span>' +
+      '<div class="lb-name"><b>'+escapeHtml(r.name)+'</b><span>'+t.name+' · 答对 '+r.correct+'/10</span></div>' +
+      '<div class="lb-score"><b>'+r.score+'</b><span>分</span></div></div>';
+  }).join("");
+}
+function openLeaderboard(from){
+  lbReturn = from;
+  renderLeaderboard();
+  showScreen("leaderboard");
+}
+
+/* ============ 绑定 ============ */
+function setMode(m){
+  mode = m;
+  $("mode-classic").classList.toggle("on", m==="classic");
+  $("mode-pk").classList.toggle("on", m==="pk");
+  $("mode-classic").setAttribute("aria-selected", m==="classic");
+  $("mode-pk").setAttribute("aria-selected", m==="pk");
+  $("btn-start").textContent = m==="pk" ? "开始 PK" : "开始挑战";
+  $("pk-level-row").style.display = m==="pk" ? "" : "none";
+  updateStartNote();
+}
+$("mode-classic").addEventListener("click", function(){ sndClick(); setMode("classic"); });
+$("mode-pk").addEventListener("click", function(){ sndClick(); setMode("pk"); });
+function segBind(id, fn){
+  $(id).addEventListener("click", function(e){
+    var b = e.target.closest(".seg-btn");
+    if(!b) return;
+    Array.prototype.forEach.call($(id).children, function(x){ x.classList.toggle("on", x===b); });
+    sndClick(); fn(b.getAttribute("data-v"));
+  });
+}
+segBind("seg-cat", function(v){
+  category = v;
+  document.querySelectorAll(".cat").forEach(function(c){
+    c.classList.toggle("sel", c.getAttribute("data-cat")===v);
+  });
+  updateStartNote();
+});
+segBind("seg-diff", function(v){ diffMode = v; updateStartNote(); });
+segBind("seg-pk", function(v){ pkLevel = v; });
+document.querySelectorAll(".cat").forEach(function(c){
+  function pick(){
+    var v = c.getAttribute("data-cat");
+    var target = category===v ? "混排" : v;
+    Array.prototype.forEach.call($("seg-cat").children, function(x){
+      x.classList.toggle("on", x.getAttribute("data-v")===target);
+    });
+    category = target;
+    document.querySelectorAll(".cat").forEach(function(x){
+      x.classList.toggle("sel", x.getAttribute("data-cat")===target);
+    });
+    sndClick(); updateStartNote();
+  }
+  c.addEventListener("click", pick);
+  c.addEventListener("keydown", function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); pick(); } });
+});
+$("prop-fifty").addEventListener("click", useFifty);
+$("prop-time").addEventListener("click", useTime);
+$("prop-revive").addEventListener("click", useRevive);
+$("btn-exit").addEventListener("click", function(){
+  if(!state) return;
+  state.paused = true;
+  clearTimeout(state.oppTimer);
+  $("exit-modal").classList.add("on");
+  sndClick();
+});
+$("btn-exit-cancel").addEventListener("click", function(){
+  $("exit-modal").classList.remove("on");
+  if(state){ state.paused = false; if(!state.locked) scheduleOpponent(); }
+  sndClick();
+});
+$("btn-exit-confirm").addEventListener("click", function(){
+  $("exit-modal").classList.remove("on");
+  if(state){ clearInterval(state.timerId); clearTimeout(state.oppTimer); state.paused=false; }
+  sndClick(); updateBest(); showScreen("start");
+});
+$("btn-wrongbook").addEventListener("click", function(){ sndClick(); openWrongBook("start"); });
+$("btn-result-wrong").addEventListener("click", function(){ sndClick(); openWrongBook("result"); });
+$("btn-wb-back").addEventListener("click", function(){ sndClick(); showScreen(wbReturn); });
+$("btn-wb-play").addEventListener("click", function(){ sndClick(); startWrongReview(wrongList()); });
+$("btn-review-wrong").addEventListener("click", function(){
+  sndClick();
+  if(wrongList().length) startWrongReview(wrongList());
+  else openWrongBook("start");
+});
+$("btn-retry-wrong").addEventListener("click", function(){
+  sndClick();
+  var qs = state.history.filter(function(h){ return !h.right; })
+    .map(function(h){ return BANK.filter(function(x){ return x.q===h.q; })[0]; })
+    .filter(Boolean);
+  startWrongReview(qs);
+});
+$("btn-wb-clear").addEventListener("click", function(){
+  wrongBook = {}; storeSet("wrong", wrongBook);
+  sndClick(); renderWrongBook(); updateWrongButtons();
+});
+$("btn-share-copy").addEventListener("click", function(){
+  var text = $("share-text").textContent;
+  var btn = this;
+  function done(){ btn.textContent = "已复制 ✓"; setTimeout(function(){ btn.textContent="复制成绩文案"; },1600); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text); done(); });
+  }else{ fallbackCopy(text); done(); }
+});
+function fallbackCopy(text){
+  var ta = document.createElement("textarea");
+  ta.value = text; ta.style.position="fixed"; ta.style.opacity="0";
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); }catch(e){}
+  document.body.removeChild(ta);
+}
+$("btn-start").addEventListener("click", function(){ sndClick(); startGame(); });
+$("btn-quick-pk").addEventListener("click", function(){ sndClick(); setMode("pk"); startGame(); });
+$("btn-leaderboard").addEventListener("click", function(){ sndClick(); openLeaderboard("start"); });
+$("btn-result-lb").addEventListener("click", function(){ sndClick(); openLeaderboard("result"); });
+$("btn-lb-back").addEventListener("click", function(){ sndClick(); showScreen(lbReturn); });
+$("btn-lb-play").addEventListener("click", function(){ sndClick(); startGame(); });
+$("btn-again").addEventListener("click", function(){ sndClick(); startGame(); });
+$("btn-next").addEventListener("click", nextStep);
+$("btn-home").addEventListener("click", function(){ sndClick(); updateBest(); showScreen("start"); });
+$("btn-sound").addEventListener("click", function(){
+  soundOn = !soundOn;
+  storeSet("sound", soundOn);
+  this.textContent = soundOn ? "🔊" : "🔇";
+  this.setAttribute("aria-label", soundOn ? "关闭音效" : "打开音效");
+  if(soundOn) sndClick();
+});
+document.addEventListener("keydown", function(e){
+  if($("exit-modal").classList.contains("on")){
+    if(e.key==="Escape") $("btn-exit-cancel").click();
+    return;
+  }
+  if(!$("screen-quiz").classList.contains("active") || !state) return;
+  if(state.locked){
+    if(e.key==="Enter" || e.key===" ") { e.preventDefault(); nextStep(); }
+    return;
+  }
+  var map = {"1":0,"2":1,"3":2,"4":3,"a":0,"b":1,"c":2,"d":3,"A":0,"B":1,"C":2,"D":3};
+  if(e.key in map) answer(map[e.key]);
+});
+/* 初始化：恢复本机保存的音效偏好与历史最高分 */
+(function init(){
+  var sb = $("btn-sound");
+  sb.textContent = soundOn ? "🔊" : "🔇";
+  sb.setAttribute("aria-label", soundOn ? "关闭音效" : "打开音效");
+  updateBest();
+  updateStartNote();
+})();
+</script>
+</body>
+</html>
